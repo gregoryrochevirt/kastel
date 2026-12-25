@@ -12,6 +12,23 @@ the nominal one.
 Version **0.1.0** — licence **AGPL-3.0-or-later** (see `LICENSE`). Name homonym: the KASTEL research institute of the
 Karlsruhe Institute of Technology, unrelated.
 
+## Screenshots
+
+Taken from a demo instance with sample data (light and dark themes, English and French interface).
+
+| | |
+|---|---|
+| ![Dashboard](docs/screenshots/dashboard-dark-en.png) | ![Architecture](docs/screenshots/architecture-light-en.png) |
+| **Dashboard**: protected VMs, nominal and proven RPO, sessions, alerts and repositories at a glance. | **Architecture**: live diagram of the installation with its real values (vCenter, appliance, repositories, isolated test network). |
+| ![Virtual machines](docs/screenshots/vm-detail-light-fr.png) | ![SLA](docs/screenshots/sla-dark-en.png) |
+| **Virtual machines** (French UI): SLA inherited from a folder, a tag or the VM itself, RPO and restore points of each VM. | **SLA**: declarative policy (frequency, retention, repository, restorability test) assigned to a folder, a tag or a VM. |
+| ![File search](docs/screenshots/file-search-light-en.png) | ![Point browsing](docs/screenshots/point-browsing-dark-fr.png) |
+| **File search**: global search across the file index of every point, with all versions of each file. | **Point browsing** (French UI): a point mounted read-only, volumes (LVM, partitions), download or restore to a VM. |
+| ![Session log](docs/screenshots/session-log-light-en.png) | ![Ports](docs/screenshots/ports-dark-en.png) |
+| **Sessions**: detailed log of a backup (snapshot, hot-add, changed blocks, file index). | **Ports**: every network flow of the appliance, for the firewalls. |
+| ![About](docs/screenshots/about-light-fr.png) | |
+| **About** (French UI): version, authors, licence and source code. | |
+
 ## Features (0.1)
 
 - **VM backup**: snapshot with VMware Tools quiescing, Changed Block Tracking, incremental-forever; the frozen disk
