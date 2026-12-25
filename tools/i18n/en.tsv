@@ -1,0 +1,710 @@
+(NFS)	(NFS)
+(VM d'origine)	(source VM)
+(import NFC)	(NFC import)
+(snapshot, CBT)	(snapshot, CBT)
+. Le jeton n'est affiché qu'une fois.	. The token is shown only once.
+0 : pas de test automatique.	0: no automatic test.
+0 : seulement le nombre de points. Le dernier point vérifié est toujours gardé.	0: point count only. The last verified point is always kept.
+1. Ajouter le vCenter	1. Add the vCenter
+1. Scanner le QR code	1. Scan the QR code
+1. blocs modifiés	1. changed blocks
+12 caractères minimum	12 characters minimum
+2. Ajouter un dépôt	2. Add a repository
+2. Saisir le code affiché	2. Enter the displayed code
+2. blocs chiffrés	2. encrypted blocks
+3. Créer un SLA et l'affecter	3. Create and assign an SLA
+3. lecture	3. reading
+4. restauration	4. restore
+d'un point	a point
+API (OpenAPI)	API (OpenAPI)
+Absent	Not set
+Accès & sécurité	Access & security
+Acquitter	Acknowledge
+Acteur	Actor
+Action	Action
+Activer le compte	Activate the account
+Actualiser l'inventaire	Refresh inventory
+Actuel	Current
+Administrateurs	Administrators
+Administration	Administration
+Administration de	Administration of
+Adresse	Address
+Adresse du vCenter	vCenter address
+Affectation retirée ({p} VM protégées).	Assignment removed ({p} VMs protected).
+Affectations	Assignments
+Affecter	Assign
+Affecter un SLA	Assign an SLA
+Affecter un SLA…	Assign an SLA…
+Affecter…	Assign…
+Ajouter	Add
+Ajouter d'abord un dépôt.	Add a repository first.
+Ajouter d'abord un vCenter.	Add a vCenter first.
+Ajouter le vCenter dont les VM sont à protéger.	Add the vCenter whose VMs are to be protected.
+Ajouter un dépôt	Add a repository
+Ajouter un export NFS pour recevoir les sauvegardes.	Add an NFS export to receive the backups.
+Ajouter un vCenter	Add a vCenter
+Ajouté le	Added on
+Alertes	Alerts
+Alertes en cours	Open alerts
+Alertes non acquittées	Unacknowledged alerts
+Alimentation	Power
+Annulation demandée.	Cancellation requested.
+Annuler	Cancel
+Annuler la session	Cancel the session
+Aperçu des différences	Preview the differences
+Appliance	Appliance
+Appliquer la configuration	Apply the configuration
+Appliquer…	Apply…
+Après application	After applying
+Architecture	Architecture
+Assistant de premier démarrage	First-boot wizard
+Aucun SLA	No SLA
+Aucun SLA défini	No SLA defined
+Aucun changement : l'appliance correspond déjà au fichier.	No change: the appliance already matches the file.
+Aucun dépôt	No repository
+Aucun fichier indexé ne correspond (seuls les points des SLA avec indexation sont indexés).	No indexed file matches (only points of SLAs with indexing are indexed).
+Aucun jeton.	No token.
+Aucun objet.	No object.
+Aucun point de restauration	No restore point
+Aucun point de restauration.	No restore point.
+Aucun point.	No point.
+Aucun résultat	No result
+Aucun test encore	No test yet
+Aucun vCenter	No vCenter
+Aucun volume navigable dans ce point.	No browsable volume in this point.
+Aucun élément	No item
+Aucun élément ne correspond au filtre.	No item matches the filter.
+Aucun élément.	No item.
+Aucune VM protégée	No protected VM
+Aucune affectation.	No assignment.
+Aucune alerte en cours.	No open alert.
+Aucune alerte.	No alert.
+Aucune entrée.	No entry.
+Aucune sauvegarde encore	No backup yet
+Aucune session en cours.	No running session.
+Aucune session ouverte.	No open session.
+Aucune session.	No session.
+Aussi le nom de l'étiquette vCenter de la catégorie kastel-sla.	Also the name of the vCenter tag in the kastel-sla category.
+Capacité	Capacity
+Catégorie	Category
+Centres de données	Datacenters
+Chaque opération de l'appliance est une session : état, progression et journal, gardés après la fin.	Every appliance operation is a session: state, progress and log, kept after it ends.
+Chaque point est une image complète de la VM dans le dépôt (blocs adressés par leur contenu) : toute restauration part directement du point voulu.	Each point is a full image of the VM in the repository (content-addressed blocks): every restore starts directly from the chosen point.
+Chargement…	Loading…
+Chaîne intacte : {n} entrées vérifiées.	Chain intact: {n} entries verified.
+Chaîne rompue à l'entrée n° {i} ({n} entrées lues).	Chain broken at entry #{i} ({n} entries read).
+Chemin	Path
+Chiffre la clé du dépôt (Argon2id). Sans elle, les sauvegardes sont illisibles : la conserver hors de l'appliance.	Encrypts the repository key (Argon2id). Without it the backups are unreadable: keep it outside the appliance.
+Choisir le fichier .kastel.	Choose the .kastel file.
+Choisir un fichier ou coller son contenu.	Choose a file or paste its content.
+Choisir un objet.	Choose an object.
+Cible	Target
+Clair	Light
+Clé exportée.	Key exported.
+Code TOTP	TOTP code
+Code TOTP (ré-authentification)	TOTP code (re-authentication)
+Code TOTP à 6 chiffres	6-digit TOTP code
+code TOTP à 6 chiffres	6-digit TOTP code
+Code d'enrôlement	Enrolment code
+Cohérence	Consistency
+Cohérence applicative (quiescence par VMware Tools)	Application consistency (quiescing through VMware Tools)
+Commentaire (facultatif)	Comment (optional)
+Comparer avec celle du vCenter (vSphere Client › Administration › Certificats) avant de continuer : elle est épinglée et vérifiée à chaque connexion.	Compare it with the vCenter's (vSphere Client › Administration › Certificates) before continuing: it is pinned and checked on every connection.
+Compte	Account
+Compte administrateur	Administrator account
+Compte de l'invité (gardé en mémoire le temps de la session, jamais enregistré)	Guest account (kept in memory for the session only, never stored)
+Compte de service	Service account
+Compte supprimé.	Account deleted.
+Comptes locaux	Local accounts
+Comptes locaux (mot de passe + TOTP), jetons d'API nominatifs et connexion par l'annuaire (OIDC), avec trois rôles.	Local accounts (password + TOTP), named API tokens and directory sign-in (OIDC), with three roles.
+Configuration	Configuration
+Configuration appliquée ({n} étape(s)).	Configuration applied ({n} step(s)).
+Configuration appliquée.	Configuration applied.
+Configuration exportée.	Configuration exported.
+Confirmation	Confirmation
+Confirmer	Confirm
+Connexion	Sign in
+Connexion OIDC active	OIDC sign-in enabled
+Contenu	Content
+Contenu du fichier	File content
+Continuer	Continue
+Contrôle de la structure (index, points, références)…	Checking the structure (index, points, references)…
+Copie impossible : sélectionner le texte.	Copy failed: select the text.
+Copier	Copy
+Copier le jeton maintenant : il ne sera plus affiché.	Copy the token now: it will not be shown again.
+Copié.	Copied.
+Créer	Create
+Créer un SLA (un dépôt est nécessaire), puis l'affecter.	Create an SLA (a repository is required), then assign it.
+Créer un SLA puis l'affecter à un dossier, une étiquette vCenter ou une VM.	Create an SLA, then assign it to a folder, a vCenter tag or a VM.
+Créé le	Created on
+Créé par	Created by
+Créée	Created
+Dans l'invité : {p}	In the guest: {p}
+Datastore	Datastore
+Datastore d'origine	Original datastore
+Date	Date
+Dernier point	Last point
+Dernier point vérifié	Last verified point
+Dernier test : {v} · {s}	Last test: {v} · {s}
+Dernier usage	Last used
+Derniers points gardés	Latest points kept
+Dernière connexion	Last sign-in
+Dernière erreur	Last error
+Dernière mise à jour ({v}) en échec : {e}	Last update ({v}) failed: {e}
+Dernière mise à jour : version {v} installée le {d} (précédente : {p}).	Last update: version {v} installed on {d} (previous: {p}).
+Dernière sauvegarde : {v}	Last backup: {v}
+Dernières entrées ({n})	Latest entries ({n})
+Disques	Disks
+Dossier de destination dans l'invité	Destination folder in the guest
+Dossier ou centre de données	Folder or datacenter
+Dossier vide.	Empty folder.
+Dossiers	Folders
+Double authentification	Two-factor authentication
+Double authentification du compte	Account two-factor authentication
+Droits	Permissions
+Durée	Duration
+Durée totale du test	Total test duration
+Déconnexion	Sign out
+Démarrage et VMware Tools au vert	Boot and VMware Tools green
+Démarrer la VM après la restauration	Power on the VM after the restore
+Dépôt	Repository
+Dépôt ajouté.	Repository added.
+Dépôt chiffré et dédupliqué	Encrypted, deduplicated repository
+Dépôt cohérent.	Repository consistent.
+Dépôt incohérent : voir le détail.	Repository inconsistent: see the details.
+Dépôts	Repositories
+Dépôts au format ouvert et documenté : blocs adressés par leur contenu, compressés, chiffrés et dédupliqués. Lisibles sans l'appliance par l'outil autonome « kastel ».	Repositories in an open, documented format: content-addressed, compressed, encrypted and deduplicated blocks. Readable without the appliance by the standalone "kastel" tool.
+Désélectionner	Clear selection
+Détail	Details
+Détails	Details
+Emplacement d'origine : {r}	Original location: {r}
+Emplacement d'origine inconnu pour ce volume : indiquer un dossier (/srv/restaure, C:\Restaure).	Original location unknown for this volume: enter a folder (/srv/restore, C:\Restore).
+Empreinte SHA-256	SHA-256 fingerprint
+Empreinte SHA-256 présentée par {h} :	SHA-256 fingerprint presented by {h}:
+Empreinte du certificat vérifiée, périmètre de centres de données.	Certificate fingerprint verified, datacenter scope.
+En attente…	Waiting…
+En-tête à envoyer :	Header to send:
+Enregistrer	Save
+Enregistré (laisser vide pour le garder)	Stored (leave empty to keep it)
+Envoi du journal d'audit vers un serveur syslog et reflet des SLA dans vCenter par étiquettes.	Audit log forwarding to a syslog server and SLA mirroring in vCenter through tags.
+Envoi syslog désactivé.	Syslog forwarding disabled.
+Envoi syslog enregistré.	Syslog forwarding saved.
+Envoyer et installer	Upload and install
+Erreur	Error
+Erreur :	Error:
+Expire le	Expires on
+Export	Export
+Export NFS (kstore ou autre), chiffré par phrase de passe.	NFS export (kstore or other), encrypted with a passphrase.
+Exporter	Export
+Exporter la clé du dépôt	Export the repository key
+Exporter la clé…	Export the key…
+Exporter la configuration	Export the configuration
+Fermer	Close
+Fermer la session	Close the session
+Fermer le détail	Close the details
+Fichier YAML ou JSON	YAML or JSON file
+Fichier binaire : pas d'aperçu.	Binary file: no preview.
+Fichier de configuration	Configuration file
+Fichier de mise à jour	Update file
+Fichier déjà présent	File already present
+Fichier kastel-<version>.kastel	File kastel-<version>.kastel
+Fichiers	Files
+Fichiers et dossiers	Files and folders
+Fichiers indexés	Indexed files
+Fil d'Ariane	Breadcrumb
+Filtrer la liste	Filter the list
+Format	Format
+Format XXXX-XXXX-XXXX	Format XXXX-XXXX-XXXX
+Fournisseur OIDC (Keycloak, Entra ID, Authentik…)	OIDC provider (Keycloak, Entra ID, Authentik…)
+Fréquence	Frequency
+Fréquence, rétention, test de restauration ; à un dossier, une étiquette ou une VM.	Frequency, retention, restore test; to a folder, a tag or a VM.
+Garder les adresses MAC d'origine	Keep the original MAC addresses
+Garder les deux (le fichier restauré reçoit un suffixe daté)	Keep both (the restored file gets a dated suffix)
+Groupe de ports isolé	Isolated port group
+Groupes → rôles (séparés par des virgules)	Groups → roles (comma-separated)
+Heure de départ	Start time
+Heure de départ (facultatif)	Start time (optional)
+Heure de l'appliance	Appliance time
+Historique complet	Full history
+Hôte	Host
+Hôte d'origine	Original host
+Identifiant	Username
+Identifiant du client	Client ID
+Ignorer les fichiers déjà présents	Skip files already present
+Importer un fichier	Import a file
+Incrémental permanent (CBT)	Forever incremental (CBT)
+Index des fichiers	File index
+Indexer les fichiers de chaque point (recherche globale)	Index the files of each point (global search)
+Infrastructure	Infrastructure
+Interface web HTTPS, API, planificateur	HTTPS web UI, API, scheduler
+Inventaire actualisé.	Inventory refreshed.
+Jeton créé	Token created
+Jeton révoqué.	Token revoked.
+Jetons d'API	API tokens
+Journal	Log
+Journal d'audit	Audit log
+L'intelligence artificielle est formidable, ne lui faites pas confiance.	Artificial intelligence is amazing — don't trust it.
+La VM d'origine n'est jamais écrasée.	The source VM is never overwritten.
+La clé brute permet de lire toutes les sauvegardes du dépôt sans phrase de passe (outil de restauration autonome). À conserver hors ligne.	The raw key reads every backup of the repository without the passphrase (standalone restore tool). Keep it offline.
+La session continue en arrière-plan (page Sessions).	The session goes on in the background (Sessions page).
+Langue	Language
+Le SLA effectif de chaque VM est ainsi visible dans le vSphere Client et le plugin kastel.	Each VM's effective SLA is then visible in the vSphere Client and the kastel plug-in.
+Le code TOTP est demandé à chaque connexion et pour les opérations sensibles.	The TOTP code is required at every sign-in and for sensitive operations.
+Le code d'enrôlement prouve l'accès à la console de l'appliance ; il est ensuite effacé.	The enrolment code proves access to the appliance console; it is then erased.
+Le code est affiché sur la console de la VM (et dans /etc/issue). En console root :	The code is shown on the VM console (and in /etc/issue). As root on the console:
+Le compte est actif. Pour protéger les premières VM :	The account is active. To protect the first VMs:
+Le compte {u} ne pourra plus se connecter.	Account {u} will no longer be able to sign in.
+Le compte {u} se connecte avec son mot de passe et le code TOTP de cette application d'authentification. Ce secret n'est affiché qu'une fois.	Account {u} signs in with its password and the TOTP code of this authenticator app. This secret is shown only once.
+Le nom saisi ne correspond pas.	The name entered does not match.
+Le point {p} de {v} sera oublié ; ses blocs non partagés seront libérés au prochain nettoyage du dépôt.	Point {p} of {v} will be forgotten; its unshared blocks will be freed at the next repository clean-up.
+Lecture des disques gelés (hot-add)	Reads frozen disks (hot-add)
+Lecture du certificat…	Reading the certificate…
+Lecture seule	Read-only
+Lecture seule : consultation. Opérateur : sauvegardes, restaurations, tests, affectation des SLA. Administrateur : tout (vCenter, dépôts, SLA, comptes, réglages).	Read-only: viewing. Operator: backups, restores, tests, SLA assignment. Administrator: everything (vCenter, repositories, SLAs, accounts, settings).
+Les 6 chiffres affichés par l'application d'authentification.	The 6 digits shown by the authenticator app.
+Les VM couvertes par {n} ne seront plus sauvegardées ; leurs points restent dans le dépôt.	VMs covered by {n} will no longer be backed up; their points stay in the repository.
+Les VM de l'inventaire vCenter, leur SLA (affecté directement, par étiquette ou par dossier) et leur RPO nominal et prouvé.	VMs of the vCenter inventory, their SLA (assigned directly, by tag or by folder) and their nominal and proven RPO.
+Les changements listés sont appliqués dans l'ordre système → réseau → comptes → OIDC → vCenter → dépôts → SLA → affectations → plugin ; arrêt à la première erreur.	The listed changes are applied in the order system → network → accounts → OIDC → vCenter → repositories → SLAs → assignments → plug-in; stops at the first error.
+Les mots de passe diffèrent.	The passwords differ.
+Les phrases de passe diffèrent.	The passphrases differ.
+Les points apparaissent après la première sauvegarde d'une VM protégée.	Points appear after the first backup of a protected VM.
+Les vCenter dont kastel sauvegarde les VM. La connexion vérifie l'empreinte épinglée du certificat ; le mot de passe est chiffré sur l'appliance.	The vCenters whose VMs kastel backs up. The connection checks the pinned certificate fingerprint; the password is encrypted on the appliance.
+Libre	Free
+Licence	Licence
+Lire et vérifier l'empreinte d'abord.	Read and check the fingerprint first.
+Lire l'empreinte	Read the fingerprint
+Lit un dépôt sans l'appliance :	Reads a repository without the appliance:
+Lus	Read
+Machines virtuelles	Virtual machines
+Menu utilisateur	User menu
+Mise à jour	Update
+Mise à jour vers {v} en cours.	Update to {v} in progress.
+Modifier	Edit
+Modifier le SLA {n}	Edit SLA {n}
+Modifié jusqu'au	Modified until
+Modifié le	Modified
+Modifié à partir du	Modified from
+Montage du point en lecture seule (disques, partitions, LVM)…	Mounting the point read-only (disks, partitions, LVM)…
+Montage du point en lecture seule…	Mounting the point read-only…
+Mot de passe	Password
+Moteur : dédup, zstd, chiffrement	Engine: dedup, zstd, encryption
+Moteur de données	Data engine
+Motif	Pattern
+Navigation des points	Point browsing
+Navigation principale	Main navigation
+Navigation réservée aux opérateurs.	Browsing is reserved for operators.
+Nettoyage du dépôt	Repository clean-up
+Niveau	Level
+Nom	Name
+Nom DNS ou adresse IP	DNS name or IP address
+Nom de la machine	Machine name
+Nom de la nouvelle VM	Name of the new VM
+Nouveau SLA	New SLA
+Nouveau compte	New account
+Nouveau compte local	New local account
+Nouveau jeton	New token
+Nouveau jeton d'API	New API token
+Objet	Object
+Occupation	Usage
+Options NFS supplémentaires	Additional NFS options
+Options avancées	Advanced options
+Options de montage	Mount options
+Opérateurs	Operators
+Outil de restauration autonome	Standalone restore tool
+Ouverte	Opened
+Ouverture du point	Opening the point
+Ouvrir	Open
+Ouvrir le point	Open the point
+Ouvrir le point {p} à ce dossier	Open point {p} at this folder
+Ouvrir le tableau de bord	Open the dashboard
+Ouvrir un point	Open a point
+Par	By
+Parcourir les fichiers	Browse files
+Phrase de passe des secrets	Secrets passphrase
+Phrase de passe des secrets (facultatif)	Secrets passphrase (optional)
+Phrase de passe du dépôt	Repository passphrase
+Ping de {a}	Ping of {a}
+Ping sur le réseau isolé	Ping on the isolated network
+Point	Point
+Point monté en lecture seule : naviguer, prévisualiser, télécharger ou restaurer des fichiers vers une VM.	Point mounted read-only: browse, preview, download or restore files to a VM.
+Point supprimé.	Point deleted.
+Point vérifié = RPO prouvé	Verified point = proven RPO
+Points	Points
+Points de restauration	Restore points
+Points de restauration ({n})	Restore points ({n})
+Port	Port
+Portées	Scopes
+Premier démarrage	First boot
+Priorité : affectation directe à la VM, puis étiquette, puis dossier le plus proche (jusqu'au centre de données).	Priority: direct VM assignment, then tag, then nearest folder (up to the datacenter).
+Production vSphere	vSphere production
+Progression	Progress
+Propriétaire	Owner
+Protection	Protection
+Protection des VM	VM protection
+Protocole	Protocol
+Protégées	Protected
+Précédent	Previous
+Périmètre	Scope
+Périmètre (centres de données, séparés par des virgules)	Scope (datacenters, comma-separated)
+Périmètre de {h}	Scope of {h}
+Périmètre enregistré : {n} VM inventoriées.	Scope saved: {n} VMs in inventory.
+Périmètre…	Scope…
+RPO	RPO
+RPO dépassé	RPO exceeded
+RPO prouvé	Proven RPO
+Rafraîchir	Refresh
+Recherche dans l'index de tous les points (nom de fichier, jokers * et ?) : chaque résultat liste ses versions, d'un clic on ouvre le point au bon dossier.	Searches the index of every point (file name, * and ? wildcards): each result lists its versions; one click opens the point at the right folder.
+Recherche de fichiers	File search
+Recherche globale de fichiers	Global file search
+Rechercher	Search
+Recherche…	Searching…
+Relecture et déchiffrement de tous les blocs…	Reading and decrypting every block…
+Repli automatique en cohérence brute, signalé par une alerte, si la quiescence échoue.	Automatic fallback to crash consistency, flagged by an alert, if quiescing fails.
+Restauration	Restore
+Restauration de VM	VM restore
+Restauration de VM et de fichiers	VM and file restore
+Restauration de fichiers	File restore
+Restauration de {n}	Restore of {n}
+Restaurer	Restore
+Restaurer des fichiers vers une VM	Restore files to a VM
+Restaurer la VM	Restore the VM
+Restaurer la VM…	Restore the VM…
+Restaurer vers une VM…	Restore to a VM…
+Retirer	Remove
+Retirer le vCenter	Remove the vCenter
+Revendication de l'identifiant	Username claim
+Revendication des groupes	Groups claim
+Revendications	Claims
+Rubriques	Sections
+Réglage enregistré.	Setting saved.
+Réglages	Settings
+Réglages OIDC enregistrés.	OIDC settings saved.
+Répartition des états	State distribution
+Réseau de test	Test network
+Réseau de test isolé (sans uplink)	Isolated test network (no uplink)
+Réseau des cartes	Network of the adapters
+Réseaux d'origine	Original networks
+Résultat	Result
+Rétention	Retention
+Révoquer	Revoke
+Rôle	Role
+SLA actif (planification des sauvegardes et des tests)	SLA enabled (scheduling of backups and tests)
+SLA affecté : {p} VM protégées, {t} étiquette(s) mise(s) à jour.	SLA assigned: {p} VMs protected, {t} tag(s) updated.
+SLA créé.	SLA created.
+SLA enregistré.	SLA saved.
+SLA par dossier ou étiquette	SLA by folder or tag
+SLA supprimé.	SLA deleted.
+SLA {s}	SLA {s}
+Saisir	Enter
+Sans point vérifié	No verified point
+Sans uplink (refusé sinon). Vide : celui de la seconde carte de l'appliance.	No uplink (refused otherwise). Empty: the one of the appliance's second adapter.
+Sauvegarde	Backup
+Sauvegarde de {n}	Backup of {n}
+Sauvegarde des machines virtuelles vSphere dans un dépôt ouvert, chiffré et dédupliqué : chaque point est restauré et testé automatiquement pour prouver le RPO.	vSphere VM backup into an open, encrypted and deduplicated repository: each point is restored and tested automatically to prove the RPO.
+Sauvegarde et restauration de VM vSphere	vSphere VM backup and restore
+Sauvegarder maintenant	Back up now
+Schéma JSON	JSON schema
+Schéma de l'installation avec ses valeurs réelles : d'où viennent les sauvegardes, où elles sont gardées, comment elles sont testées et restaurées.	Diagram of the installation with its real values: where backups come from, where they are kept, how they are tested and restored.
+Schéma de l'installation kastel	Diagram of the kastel installation
+Se connecter	Sign in
+Se connecter avec l'annuaire (OIDC)	Sign in with the directory (OIDC)
+Secret TOTP	TOTP secret
+Secret du client	Client secret
+Secrets déchiffrés : {l}	Decrypted secrets: {l}
+Serveur	Server
+Serveur NFS	NFS server
+Ses affectations de SLA et son inventaire sont oubliés ; les points déjà sauvegardés restent dans les dépôts.	Its SLA assignments and inventory are forgotten; points already backed up stay in the repositories.
+Session de navigation fermée ou expirée : rouvrir le point.	Browsing session closed or expired: open the point again.
+Sessions de navigation	Browsing sessions
+Sessions de navigation ouvertes ({n})	Open browsing sessions ({n})
+Sessions récentes	Recent sessions
+Seulement si la VM d'origine n'existe plus (sinon conflit d'adresse).	Only if the source VM no longer exists (address conflict otherwise).
+Seulement si le fichier contient une section secrets.	Only if the file has a secrets section.
+Sombre	Dark
+Stockage des sauvegardes	Backup storage
+Stocké	Stored
+Stocké par les points	Stored by the points
+Stockés	Stored
+Suivant	Next
+Suivi	Monitoring
+Suivi impossible :	Tracking failed:
+Supprimer	Delete
+Supprimer le SLA	Delete the SLA
+Supprimer le compte	Delete the account
+Supprimer le point	Delete the point
+Système	System
+Système invité	Guest OS
+Tableau de bord	Dashboard
+Taille	Size
+Taille minimale (Mio)	Minimum size (MiB)
+Test de restaurabilité	Restorability test
+Test de restaurabilité (RPO prouvé)	Restorability test (proven RPO)
+Test de restaurabilité de {n}	Restorability test of {n}
+Tester la restauration	Test the restore
+Tester tous les (jours)	Test every (days)
+Tests de restauration, RPO prouvé	Restore tests, proven RPO
+Thème	Theme
+Thème du système	System theme
+Tous les types	All types
+Tous les états	All states
+Tout	All
+Tout sélectionner	Select all
+Toute action (connexion, sauvegarde, restauration, téléchargement, réglage) est consignée ; chaque ligne porte l'empreinte SHA-256 de la précédente.	Every action (sign-in, backup, restore, download, setting) is recorded; each line carries the SHA-256 hash of the previous one.
+Toutes les (heures)	Every (hours)
+Toutes les VM	All VMs
+Toutes les VM sont protégées	All VMs are protected
+Toutes les alertes	All alerts
+Toutes les sessions	All sessions
+Type	Type
+Téléchargement lancé (lien valable 15 min).	Download started (link valid for 15 min).
+Télécharger	Download
+Télécharger (tar.gz, droits Linux)	Download (tar.gz, Linux permissions)
+Télécharger (zip)	Download (zip)
+URI otpauth	otpauth URI
+URL publique de kastel	kastel public URL
+UUID d'instance	Instance UUID
+UUID du dépôt	Repository UUID
+Un SLA affecté à un dossier, une étiquette ou une VM protège ses VM, y compris les nouvelles.	An SLA assigned to a folder, a tag or a VM protects its VMs, new ones included.
+Un export NFS (kstore, ZFS, NAS). S'il est vide, le dépôt y est créé ; s'il contient déjà un dépôt kastel, il est rattaché (la phrase de passe doit être la sienne).	An NFS export (kstore, ZFS, NAS). If empty, the repository is created there; if it already holds a kastel repository, it is attached (the passphrase must be its own).
+Un point ouvert est monté en lecture seule sur l'appliance (rien n'est restauré) ; la session se ferme seule après 2 h sans activité.	An opened point is mounted read-only on the appliance (nothing is restored); the session closes by itself after 2 h of inactivity.
+Un seul fichier YAML ou JSON (format kastel-config, version 1) décrit toute l'appliance : système, réseau, comptes, OIDC, vCenter, dépôts, SLA, affectations, plugin. Les secrets sont absents ou chiffrés par une phrase de passe.	A single YAML or JSON file (kastel-config format, version 1) describes the whole appliance: system, network, accounts, OIDC, vCenter, repositories, SLAs, assignments, plug-in. Secrets are absent or encrypted with a passphrase.
+Une politique déclarative : la fréquence, la rétention, le dépôt et le test de restaurabilité. Affectée à un dossier, une étiquette ou une VM, elle protège aussi les VM créées ensuite.	A declarative policy: frequency, retention, repository and restorability test. Assigned to a folder, a tag or a VM, it also protects VMs created later.
+Utilisateur	User
+VM au RPO prouvé (point testé)	VMs with proven RPO (tested point)
+VM cible	Target VM
+VM de test	Test VM
+VM de test restaurée sur le réseau isolé	Test VM restored on the isolated network
+VM inventoriées	VMs in inventory
+VM non protégées	Unprotected VMs
+VM protégée	protected VM
+VM protégées	protected VMs
+VM protégées / inventoriées	VMs protected / in inventory
+VM à surveiller	VMs to watch
+VM éteinte (cohérence d'arrêt)	VM powered off (shutdown consistency)
+Validation et calcul des différences…	Validating and computing differences…
+Valider	Confirm
+Validité (jours)	Validity (days)
+Version	Version
+Version {v}	Version {v}
+Version {v} déposée : installation et redémarrage du service en cours.	Version {v} uploaded: installing and restarting the service.
+Versions (point · taille · modifié le)	Versions (point · size · modified)
+Versions de l'appliance et mise à jour par fichier kastel-<version>.kastel (empreintes contrôlées, retour automatique à la version précédente en cas d'échec).	Appliance versions and update by kastel-<version>.kastel file (checksums verified, automatic rollback to the previous version on failure).
+Vide : dès que la période est écoulée.	Empty: as soon as the period has elapsed.
+Vide : fichier sans aucun secret. Sinon (12 caractères minimum) : mots de passe vCenter, phrases des dépôts, secrets TOTP et OIDC chiffrés (scrypt → AES-256-GCM).	Empty: file without any secret. Otherwise (12 characters minimum): vCenter passwords, repository passphrases, TOTP and OIDC secrets encrypted (scrypt → AES-256-GCM).
+Vide : pas d'envoi.	Empty: no forwarding.
+Vide : tout le vCenter.	Empty: the whole vCenter.
+Vide : tout le vCenter. Les VM hors périmètre ne sont ni inventoriées ni sauvegardées.	Empty: the whole vCenter. VMs out of scope are neither inventoried nor backed up.
+Vue d'ensemble	Overview
+Vérification	Verification
+Vérification de {n}	Check of {n}
+Vérifications	Checks
+Vérifier	Check
+Vérifier en relisant les données	Check by reading the data
+Vérifier la chaîne	Verify the chain
+acquittée	acknowledged
+adresse inconnue	unknown address
+allumée	powered on
+annulée	cancelled
+aperçu des 256 premiers Kio	preview of the first 256 KiB
+aucun	none
+aucun point	no point
+aucun vCenter	no vCenter
+carte de test	test adapter
+centre de données	datacenter
+dossier	folder
+clé exportée ou phrase de passe	exported key or passphrase
+cohérence applicative (VMware Tools)	application consistency (VMware Tools)
+cohérence brute (sans quiescence)	crash consistency (no quiescing)
+complet	full
+incrémental	incremental
+démarrage, Tools,	boot, Tools,
+départ {w}	start {w}
+dépôt	repository
+dépôts	repositories
+en attente	pending
+en cours	running
+en cours ou en attente	running or pending
+en {d}	in {d}
+en échec	failed
+erreur	error
+avertissement	warning
+information	information
+ex. /srv/kstore/depot	e.g. /srv/kstore/depot
+ex. 198.51.100.20	e.g. 198.51.100.20
+ex. facture*.pdf, hosts, web.config	e.g. invoice*.pdf, hosts, web.config
+ex. kastel@vsphere.local (privilèges : voir la documentation)	e.g. kastel@vsphere.local (privileges: see the documentation)
+ex. nconnect=4	e.g. nconnect=4
+ex. supervision, ansible	e.g. monitoring, ansible
+expiré le {d}	expired on {d}
+export NFS à ajouter	NFS export to add
+kastel (binaire seul)	kastel (single binary)
+kastel a été écrit avec l'aide d'une IA : malgré tous ses talents, elle se trompe parfois, exactement comme les humains. Testez vos restaurations.	kastel was written with the help of an AI: for all its talents, it sometimes gets things wrong, just like humans. Test your restores.
+kastel — tableau de bord	kastel — dashboard
+lecture seule	read-only
+opérateur	operator
+administrateur	administrator
+libres	free
+liste tronquée : préciser la recherche	list truncated: refine the search
+management : vCenter, dépôts, navigateur	management: vCenter, repos, browser
+minuscules, chiffres, . _ -	lowercase, digits, . _ -
+minuscules, chiffres, . _ - (3 à 32)	lowercase, digits, . _ - (3 to 32)
+monté	mounted
+mots de passe vCenter : {l}	vCenter passwords: {l}
+non montable	not mountable
+non monté	not mounted
+non protégée	unprotected
+non protégées	unprotected
+non testé	not tested
+non vérifié	not verified
+on	on
+oui	yes
+non	no
+ou compte local	or local account
+ou contenu collé	or pasted content
+ou points de moins de (jours)	or points younger than (days)
+ou {d} jours	 or {d} days
+par {x}	by {x}
+phrases de dépôt : {l}	repository passphrases: {l}
+ping sur {i}	ping on {i}
+pire RPO nominal	worst nominal RPO
+pire RPO prouvé	worst proven RPO
+point	point
+points	points
+point de restauration	restore point
+points de restauration	restore points
+pour confirmer	to confirm
+protégée	protected
+protégées	protected
+puis détruite	then destroyed
+périmètre : tout le vCenter	scope: whole vCenter
+périmètre : {s}	scope: {s}
+recherché	searched
+refusé	refused
+restaurée du point,	restored from point,
+réussie	succeeded
+sans adresse au repos	no address at rest
+seconde carte de l'appliance	appliance's second adapter
+secret du client OIDC	OIDC client secret
+secrets TOTP : {l}	TOTP secrets: {l}
+session en cours	running session
+sessions en cours	running sessions
+sessions affichées	sessions shown
+snapshot + CBT	snapshot + CBT
+stockés	stored
+stockés · réduction ×{x}	stored · reduction ×{x}
+sur 24 h	over 24 h
+test de restaurabilité	restorability test
+sauvegarde	backup
+restauration	restore
+test en cours	test running
+tous les {d} j	every {d} d
+tout le vCenter	whole vCenter
+toutes les {f} h	every {f} h
+vCenter ajouté : {n} VM inventoriées.	vCenter added: {n} VMs in inventory.
+vCenter retiré.	vCenter removed.
+vérifié	verified
+vérifiés	verified
+{f} h · {r} points	{f} h · {r} points
+{f} libres sur {t}	{f} free of {t}
+{n} VM, {p} protégées.	{n} VMs, {p} protected.
+{n} changement(s). Une section absente du fichier n'est pas touchée et aucun objet absent n'est supprimé.	{n} change(s). A section absent from the file is left untouched and no absent object is deleted.
+{n} résultat(s) en {ms} ms	{n} result(s) in {ms} ms
+{n} élément(s) du volume {v} : copie dans l'invité par VMware Tools (la VM doit être allumée, Tools en marche). Droits, propriétaires et dates conservés ; ACL NTFS réappliquées sous Windows.	{n} item(s) of volume {v}: copied into the guest through VMware Tools (the VM must be powered on with Tools running). Permissions, owners and dates kept; NTFS ACLs reapplied on Windows.
+{v} · point {p}	{v} · point {p}
+· OIDC	· OIDC
+· compte local	· local account
+· jeton d'API	· API token
+À propos de kastel	About kastel
+À saisir dans l'application si le QR code ne peut pas être scanné.	Enter it in the app if the QR code cannot be scanned.
+À surveiller	To watch
+Échecs de sauvegarde ou de test, RPO dépassé, dépôt ou vCenter injoignable. Une alerte acquittée réapparaît si le problème revient.	Backup or test failures, RPO exceeded, repository or vCenter unreachable. An acknowledged alert comes back if the problem returns.
+Écraser le fichier existant	Overwrite the existing file
+Élément	Item
+Émetteur (issuer)	Issuer
+Étapes suivantes	Next steps
+État	State
+Étiqueter chaque VM protégée dans vCenter (catégorie kastel-sla, une étiquette par SLA)	Tag each protected VM in vCenter (kastel-sla category, one tag per SLA)
+Étiquette vCenter	vCenter tag
+Étiquettes vCenter	vCenter tags
+échec	failed
+échec du test	test failed
+élément sélectionné	item selected
+éléments sélectionnés	items selected
+éteinte	powered off
+suspendu	suspended
+actif	active
+inactif	inactive
+vous	you
+Compte de service	Service account
+Sessions	Sessions
+Alertes	Alerts
+Clé	Key
+VM	VM
+Erreur : 	Error: 
+Ouvrir la page Sessions	Open the Sessions page
+Choisir	Choose
+arrêt	shutdown
+https://kastel.exemple.fr (adresse de retour)	https://kastel.example.com (return address)
+disque	disk
+disques	disks
+5. test de restaurabilité	5. restorability test
+VM à surveiller : {n}	VMs to watch: {n}
+Plugin du vSphere Client	vSphere Client plug-in
+Lecture de l'état dans vCenter…	Reading the state in vCenter…
+État illisible : {e}	State unreadable: {e}
+enregistré	registered
+non enregistré	not registered
+mis à jour	updated
+(différente de l'appliance : réenregistrer)	(differs from the appliance: register again)
+URL du manifeste	Manifest URL
+Empreinte du certificat	Certificate fingerprint
+Réenregistrer	Register again
+Enregistrer dans vCenter	Register in vCenter
+Plugin {a} dans {v} : les sessions du vSphere Client le chargent à la prochaine connexion.	Plug-in {a} in {v}: vSphere Client sessions load it at their next sign-in.
+Retirer de vCenter	Remove from vCenter
+Retirer le plugin	Remove the plug-in
+Le plugin kastel disparaîtra du vSphere Client de {v}. Les SLA et les sauvegardes ne changent pas.	The kastel plug-in will disappear from the vSphere Client of {v}. SLAs and backups do not change.
+Plugin retiré.	Plug-in removed.
+Ajoute au vSphere Client un onglet kastel (VM, dossiers, centres de données) : SLA effectif, points, sauvegarde et restauration, selon les privilèges vCenter de l'utilisateur.	Adds a kastel tab to the vSphere Client (VMs, folders, datacenters): effective SLA, points, backup and restore, according to the user's vCenter privileges.
+Adresse où le vSphere Client joint l'appliance (https://nom[:port]). Vide : adresse du certificat de l'appliance.	Address where the vSphere Client reaches the appliance (https://name[:port]). Empty: the address in the appliance certificate.
+planificateur	scheduler
+Message	Message
+Session	Session
+Machine	Machine
+Menu	Menu
+Volumes	Volumes
+Test	Test
+Planificateur	Scheduler
+À propos	About
+Auteurs	Authors
+Gregory Roche et Claude Code	Gregory Roche and Claude Code
+kastel a été écrit avec l'aide d'une IA : malgré tous ses talents, elle se trompe parfois, exactement comme les humains. Vérifiez vos sauvegardes 😊	kastel was written with the help of an AI: for all its talents, it sometimes gets things wrong, exactly like humans do. Check your backups 😊
+texte de la licence	license text
+Code source	Source code
+Code source (AGPL §13)	Source code (AGPL §13)
+Application	Application
+Appliance (OVA)	Appliance (OVA)
+Sauvegarde et reprise des VM vSphere	Backup and recovery for vSphere VMs
+Version, auteurs, licence et code source de kastel.	kastel version, authors, license and source code.
+Logiciel libre : vous pouvez le redistribuer et le modifier selon les termes de la licence GNU Affero GPL, version 3 ou ultérieure. Tout utilisateur de l'appliance par le réseau peut obtenir le code source correspondant à l'adresse ci-dessus.	Free software: you can redistribute and modify it under the terms of the GNU Affero GPL, version 3 or later. Every user of the appliance over the network can obtain the corresponding source code at the address above.
+Adresse affichée dans « À propos » : la licence AGPL-3.0-or-later donne à tout utilisateur de l'appliance par le réseau le droit d'obtenir le code source correspondant, modifications comprises.	Address shown in "About": the AGPL-3.0-or-later license gives every user of the appliance over the network the right to obtain the corresponding source code, modifications included.
+Adresse du code source	Source code address
+Adresse du code source enregistrée.	Source code address saved.
+URL https ; vide : dépôt public de kastel.	https URL; empty: kastel public repository.
+Ports	Ports
+Chargement du schéma…	Loading diagram…
+Chiffrement	Encryption
+Destination	Destination
+Défaut / où le changer	Default / where to change it
+Flux	Flows
+Obligatoire	Required
+Pare-feu placé entre la production et la zone de sauvegarde : adresses à remplacer par celles du site.	Firewall between production and the backup zone: replace the addresses with your site's.
+Ports à l'écoute sur l'appliance	Ports listening on the appliance
+Règles de pare-feu (nftables)	Firewall rules (nftables)
+Schéma indisponible : {e}	Diagram unavailable: {e}
+Sens	Direction
+Service	Service
+Source	Source
+Tous les flux réseau de kastel, relevés sur le code et sur une appliance en service : à ouvrir dans les pare-feu entre l'appliance, vCenter, les hôtes ESXi, le dépôt et les services d'infrastructure. Flèche des schémas : du client vers le serveur.	Every kastel network flow, taken from the code and from a running appliance: open them in the firewalls between the appliance, vCenter, the ESXi hosts, the repository and the infrastructure services. Diagram arrows: from client to server.
+UDP et TCP	UDP and TCP
+UDP ou TCP	UDP or TCP

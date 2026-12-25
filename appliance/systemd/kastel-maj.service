@@ -1,0 +1,6 @@
+[Unit]
+Description=kastel : installation d'une mise à jour
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/kastel/kastel-maj

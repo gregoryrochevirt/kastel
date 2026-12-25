@@ -1,0 +1,84 @@
+/* Mise en page seulement : couleurs, typographie et composants viennent de Clarity 15.13 / @cds/core 6.9.0, les
+   versions du vSphere Client 8.0.3 (thèmes clair et sombre par l'attribut cds-theme du body). */
+html, body { height: 100%; }
+/* Le vSphere Client 8.0.3 compose tout en Metropolis (Clarity City n'y est pas chargée) : même famille pour le texte
+   et les titres des composants @cds/core. */
+:root, body { --cds-global-typography-font-family: Metropolis, "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+  --cds-global-typography-header-font-family: Metropolis, "Avenir Next", "Helvetica Neue", Arial, sans-serif; }
+/* Titre de vue : comme les titres des vues natives (h2.settingsBlockTitle : 22 px, graisse 500, interligne 24 px,
+   à 10 px du haut du contenu). */
+.kt-vue > h2:first-child, .kt-vue > h3:first-child, .kt-vue > .kt-titre {
+  font-family: Metropolis, "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+  font-size: 22px; line-height: 24px; font-weight: 500; margin: 10px 0 0.6rem 0; }
+body { margin: 0; overflow: auto; }
+.kt-vue { padding: 0 1.2rem 1.2rem 1.2rem; }
+.kt-carte { padding: 0.6rem 0.9rem; }
+.kt-pleine { height: 100%; }
+.kt-nv { display: grid; grid-template-columns: max-content 1fr; column-gap: 1.2rem; row-gap: 0.3rem; }
+.kt-nv > .k { color: var(--cds-alias-typography-color-300, var(--cds-global-typography-color-300)); }
+.kt-actions { display: flex; gap: 0.3rem; flex-wrap: wrap; margin: 0.6rem 0; }
+.kt-journal { font-family: var(--cds-global-typography-monospace-font-family, monospace);
+  font-size: 0.55rem; max-height: 14rem; overflow: auto; white-space: pre-wrap; }
+.kt-progress { margin: 0.6rem 0; }
+.kt-mono { font-family: var(--cds-global-typography-monospace-font-family, monospace); word-break: break-all; }
+/* Fenêtres modales du vSphere Client (modal.open) : le cadre et le titre sont ceux du client ; corps défilant et
+   pied de boutons comme dans les dialogues natifs (classes Clarity modal-body / modal-footer). */
+.kt-modale { display: flex; flex-direction: column; height: 100vh; box-sizing: border-box; }
+.kt-modale > .modal-body { flex: 1 1 auto; overflow: auto; padding: 0 1.2rem 0.6rem 1.2rem; max-height: none; }
+.kt-modale > .modal-footer { flex: 0 0 auto; padding: 0.6rem 1.2rem; display: flex; justify-content: flex-end; gap: 0.3rem; }
+.kt-modale > .modal-footer .btn { margin: 0; }
+/* Assistant : mise en page de clr-wizard (stepnav à gauche, contenu, pied) à la hauteur du cadre modal. */
+.kt-wizard { height: 100vh; }
+.kt-wizard .modal-content-wrapper { display: flex; height: 100%; }
+.kt-wizard .modal-nav { flex: 0 0 13rem; overflow: auto; }
+.kt-wizard .modal-content { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; box-shadow: none; border-radius: 0; }
+.kt-wizard .modal-body-wrapper { flex: 1 1 auto; overflow: auto; }
+.kt-wizard .modal-body { max-height: none; overflow: visible; }
+.kt-wizard .clr-wizard-footer { flex: 0 0 auto; }
+
+.kt-cert + .kt-cert { margin-top: 0.5rem; }
+
+/* Assistant : surcharges du thème du vSphere Client 8.0.3 (valeurs relevées sur l'assistant natif « Nouvelle banque de
+   données », styles calculés, clair et sombre). Le client remplace l'étape active bleu clair de Clarity par une étape
+   inversée (fond foncé en clair, fond clair en sombre) et compose les titres en Metropolis. */
+.kt-wizard .modal-title, .kt-wizard .modal-title-text {
+  font-family: Metropolis, "Avenir Next", "Helvetica Neue", Arial, sans-serif; font-size: 20px; font-weight: 500; }
+.kt-wizard .clr-wizard-stepnav-item.active .clr-wizard-stepnav-link { background: rgb(33, 51, 59); color: #fff; }
+.kt-wizard .clr-wizard-stepnav-item.active .clr-wizard-stepnav-link-title { color: #fff; }
+.kt-wizard .clr-wizard-stepnav-item:not(.active) .clr-wizard-stepnav-link { color: rgb(79, 97, 105); }
+body[cds-theme=dark] .kt-wizard .modal-nav, body[cds-theme=dark] .kt-wizard .clr-wizard-stepnav-wrapper {
+  background: rgb(27, 42, 50); }
+body[cds-theme=dark] .kt-wizard .modal-content, body[cds-theme=dark] .kt-wizard .modal-body { color: rgb(172, 186, 195); }
+body[cds-theme=dark] .kt-wizard .modal-title, body[cds-theme=dark] .kt-wizard .modal-title-text {
+  font-size: 22px; font-weight: 200; color: rgb(234, 237, 240); }
+body[cds-theme=dark] .kt-wizard .clr-wizard-stepnav-item.active .clr-wizard-stepnav-link {
+  background: rgb(227, 234, 237); color: #000; }
+body[cds-theme=dark] .kt-wizard .clr-wizard-stepnav-item.active .clr-wizard-stepnav-link-title { color: #000; }
+body[cds-theme=dark] .kt-wizard .clr-wizard-stepnav-item:not(.active) .clr-wizard-stepnav-link { color: rgb(203, 212, 216); }
+
+/* États (pastilles des grilles) : couleurs de statut Clarity, comme les états natifs du vSphere Client. */
+.kt-etat { display: inline-flex; align-items: center; gap: 0.25rem; }
+.kt-etat cds-icon { flex: 0 0 auto; }
+.kt-ok { color: var(--cds-alias-status-success, #3c8500); }
+.kt-alerte { color: var(--cds-alias-status-warning-dark, #c27b00); }
+.kt-danger { color: var(--cds-alias-status-danger, #db2100); }
+.kt-neutre { color: var(--cds-alias-typography-color-300, #565656); }
+.kt-kpi { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.6rem; margin: 0.6rem 0 1rem 0; }
+.kt-kpi .card { margin-top: 0; }
+.kt-kpi .card-block { padding: 0.5rem 0.75rem; }
+.kt-kpi .v { font-size: 22px; line-height: 28px; font-weight: 400; }
+.kt-kpi .l { font-size: 0.55rem; color: var(--cds-alias-typography-color-300, #565656); }
+.kt-chemin { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem; margin: 0.3rem 0; }
+.kt-chemin button { padding: 0 0.2rem; min-width: 0; margin: 0; text-transform: none; letter-spacing: normal; }
+.kt-aide { font-size: 0.55rem; }
+.kt-sous-titre { font-size: 14px; font-weight: 500; margin: 1rem 0 0.3rem 0; }
+.kt-form .clr-form-control { margin-top: 0.6rem; }
+.kt-carte-corps { padding: 0.3rem 0.9rem 0.6rem 0.9rem; }
+.kt-large { width: 22rem; }
+
+.kt-apropos h3 { margin-top: 0.5rem; }
+.kt-slogan { margin: 0.8rem 0; padding: 0.3rem 0.8rem; border-left: 3px solid var(--cds-alias-status-info, #0072a3); font-style: italic; }
+.kt-slogan p { margin: 0.2rem 0; }
+
+.kt-ports-schema img { display: block; width: 100%; max-width: 1240px; height: auto; margin: 0.5rem 0 1rem; }
+.kt-regles { max-height: 420px; overflow: auto; font-size: 12px; }

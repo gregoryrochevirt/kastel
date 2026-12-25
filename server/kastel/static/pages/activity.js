@@ -1,0 +1,83 @@
+/* kastel — suivi : sessions (sauvegardes, restaurations, tests, fichiers, nettoyage ; journal en direct), alertes,
+   journal d'audit chaîné (SHA-256) et sa vérification. */
+'use strict';
+(function () {
+  const { h } = K;
+  const enc = encodeURIComponent;
+
+  K.pages.sessions = {
+    title: 'Sessions',
+    async render(el, q) {
+      const kind = q.get('kind') || '', state = q.get('state') || '';
+      const p = new URLSearchParams({ limit: '300' });
+      if (kind) p.set('kind', kind);
+      if (state) p.set('state', state);
+      const rows = await K.get('/api/v1/sessions?' + p.toString());
+      const kSel = K.select([['', K.t('Tous les types')]].concat(Object.entries(K.KIND_LABEL).map(([k, l]) => [k, K.t(l)])), kind);
+      const sSel = K.select([['', K.t('Tous les états')], ...['en attente', 'en cours', 'réussie', 'échec', 'annulée'].map((s) => [s, K.t(s)])], state);
+      const apply = () => K.go('sessions?' + new URLSearchParams(Object.entries({ kind: kSel.value, state: sSel.value }).filter(([, v]) => v)).toString());
+      kSel.addEventListener('change', apply); sSel.addEventListener('change', apply);
+      const running = rows.filter((r) => r.state === 'en cours' || r.state === 'en attente').length;
+      el.append(K.pageHead(null, 'Chaque opération de l\'appliance est une session : état, progression et journal, gardés après la fin.', null,
+        { stats: [[null, String(rows.length), 'sessions affichées'], [null, String(running), 'en cours ou en attente'], [null, String(rows.filter((r) => r.state === 'échec').length), 'en échec']] }));
+      el.append(h('div', { class: 'toolbar' }, K.field('Type', kSel), K.field('État', sSel)));
+      el.append(K.card('Sessions', K.table([
+        { label: 'Type', render: (s) => h('span', { class: 'kind-cell' }, K.icon(K.KIND_ICON[s.kind] || 'activity'), K.t(K.KIND_LABEL[s.kind] || s.kind)) },
+        { label: 'Cible', key: 'target_name' },
+        { label: 'Créée', render: (s) => K.date(s.created) },
+        { label: 'Durée', render: (s) => s.started ? K.span((s.ended || Date.now() / 1000) - s.started) : '—' },
+        { label: 'Progression', render: (s) => s.state === 'en cours' ? h('span', {}, K.bar((s.progress || 0) * 100, 'ok'), Math.round((s.progress || 0) * 100) + ' %') : '—' },
+        { label: 'État', render: (s) => K.sessState(s.state) },
+        { label: 'Par', key: 'actor' },
+        { label: 'Erreur', render: (s) => s.error ? h('span', { class: 'txt-danger clamp3', title: K.t(s.error) }, K.t(s.error)) : null },
+        { label: '', render: (s) => K.btn('Journal', () => K.watchSession(s.id, K.t(K.KIND_LABEL[s.kind] || s.kind) + ' · ' + s.target_name), 'btn-sm btn-ghost', {}, 'file-text') },
+      ], rows, { empty: 'Aucune session.' }), null, 'activity'));
+      const sel = (q.get('sel') || '').replace(/^s:/, '');
+      if (sel) { const s = rows.find((r) => r.id === sel); K.watchSession(sel, s ? K.t(K.KIND_LABEL[s.kind] || s.kind) + ' · ' + s.target_name : 'Session'); }
+      if (running) K.autoRefresh(5000);
+    }
+  };
+
+  K.pages.alerts = {
+    title: 'Alertes',
+    async render(el, q) {
+      const all = q.get('all') === '1';
+      const rows = await K.get('/api/v1/alerts' + (all ? '?all=true' : ''));
+      el.append(K.pageHead(null, 'Échecs de sauvegarde ou de test, RPO dépassé, dépôt ou vCenter injoignable. Une alerte acquittée réapparaît si le problème revient.',
+        [h('a', { class: 'btn', href: all ? '#/alerts' : '#/alerts?all=1' }, K.icon('list'), all ? 'Alertes en cours' : 'Historique complet')]));
+      el.append(K.card(all ? 'Toutes les alertes' : 'Alertes en cours', K.table([
+        { label: 'Niveau', render: (a) => K.levelPill(a.level) },
+        { label: 'Date', render: (a) => K.date(a.ts) },
+        { label: 'Catégorie', render: (a) => K.ALERT_KIND[a.kind] || a.kind },
+        { label: 'Objet', key: 'target' },
+        { label: 'Message', key: 'message' },
+        { label: '', render: (a) => a.acked ? K.pill('acquittée', 'off') : K.can('operator') ? K.btn('Acquitter', async () => {
+          await K.post('/api/v1/alerts/' + a.id + '/ack'); K.loadAlerts(); K.refresh();
+        }, 'btn-sm btn-ghost', {}, 'check') : null },
+      ], rows, { empty: 'Aucune alerte.' }), null, 'bell'));
+    }
+  };
+
+  K.pages.audit = {
+    title: 'Journal d\'audit',
+    async render(el) {
+      const rows = await K.get('/api/v1/audit?limit=1000');
+      const res = h('div');
+      el.append(K.pageHead(null, 'Toute action (connexion, sauvegarde, restauration, téléchargement, réglage) est consignée ; chaque ligne porte l\'empreinte SHA-256 de la précédente.',
+        [K.btn('Vérifier la chaîne', async () => {
+          const r = await K.get('/api/v1/audit/verify');
+          K.clear(res).append(r.ok ? K.note(K.t('Chaîne intacte : {n} entrées vérifiées.', { n: r.lines }), 'ok')
+            : K.note(K.t('Chaîne rompue à l\'entrée n° {i} ({n} entrées lues).', { i: r.broken_at, n: r.lines }), 'danger'));
+        }, '', {}, 'shield-check')]), res);
+      el.append(K.card(K.t('Dernières entrées ({n})', { n: rows.length }), K.table([
+        { label: 'Date', render: (a) => K.date(a.ts) },
+        { label: 'Acteur', key: 'actor' },
+        { label: 'Adresse', render: (a) => h('span', { class: 'mono-sm' }, a.ip) },
+        { label: 'Action', render: (a) => h('span', { class: 'mono-sm' }, a.action) },
+        { label: 'Objet', key: 'target' },
+        { label: 'Résultat', render: (a) => K.pill(a.result, a.result === 'ok' ? 'ok' : a.result === 'refusé' ? 'danger' : 'warn', false) },
+        { label: 'Détails', render: (a) => a.details && a.details !== '{}' ? h('span', { class: 'mono-sm wrap' }, a.details.length > 160 ? a.details.slice(0, 160) + '…' : a.details) : null },
+      ], rows, { compact: true, empty: 'Aucune entrée.' }), null, 'scroll-text'));
+    }
+  };
+})();

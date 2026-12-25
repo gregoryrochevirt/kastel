@@ -1,0 +1,1035 @@
+"""API REST (/api/v1, documentée en OpenAPI sur /api/docs) et interface web de kastel."""
+from __future__ import annotations
+
+import json
+import os
+import re
+import socket
+import subprocess
+import threading
+import time
+
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from . import (__version__, auth, backup, config, db, engine, fileindex, filerestore, jobs, maj, mounts, repos,
+               restore, retention, scheduler, sla, syslogout, verify, vsphere)
+
+STATIC = os.path.join(os.path.dirname(__file__), 'static')
+app = FastAPI(title='kastel', version=__version__, docs_url='/api/docs', redoc_url=None,
+              openapi_url='/api/openapi.json')
+
+READER = Depends(auth.need('reader'))
+OPERATOR = Depends(auth.need('operator'))
+ADMIN = Depends(auth.need('admin'))
+
+
+def ip_of(r: Request) -> str:
+    return r.client.host if r.client else '?'
+
+
+@app.exception_handler(RuntimeError)
+async def runtime_error(_: Request, e: RuntimeError):
+    return JSONResponse({'detail': str(e)}, status_code=400)
+
+
+@app.exception_handler(ValueError)
+async def value_error(_: Request, e: ValueError):
+    return JSONResponse({'detail': str(e)}, status_code=400)
+
+
+@app.middleware('http')
+async def headers(request: Request, call_next):
+    r = await call_next(request)
+    r.headers.setdefault('X-Content-Type-Options', 'nosniff')
+    r.headers.setdefault('Referrer-Policy', 'same-origin')
+    if not request.url.path.startswith('/plugin'):
+        r.headers.setdefault('X-Frame-Options', 'DENY')
+        r.headers.setdefault('Content-Security-Policy', "default-src 'self'; img-src 'self' data:; "
+                                                        "style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
+    r.headers.setdefault('Strict-Transport-Security', 'max-age=31536000')
+    return r
+
+
+@app.on_event('startup')
+def startup():
+    db.init()
+    if os.environ.get('KASTEL_NO_WORKERS') == '1':
+        return
+    # dépôts et vCenter joints en tâche de fond : un dépôt NFS ou un vCenter injoignable (montage jusqu'à 2 × 120 s)
+    # ne doit pas bloquer l'interface ; les sessions démarrent une fois ce préalable fait
+    threading.Thread(target=_demarrage_fond, name='kastel-demarrage', daemon=True).start()
+    threading.Thread(target=mounts.reaper, daemon=True).start()
+
+
+def _demarrage_fond():
+    repos.mount_all()
+    for vc in db.q('SELECT * FROM vcenter'):
+        try:
+            c = vsphere.Conn(vc)
+            try:
+                from . import hotadd
+                hotadd.cleanup_leftovers(c)
+                verify.cleanup_orphans(c)
+            finally:
+                c.close()
+        except Exception as e:  # noqa: BLE001 - vCenter injoignable au démarrage : nettoyage au prochain essai
+            db.alert('warning', 'vcenter', vc['host'], f'nettoyage au démarrage impossible : {e}')
+    jobs.start()
+    scheduler.start()
+
+
+@app.get('/health')
+def health():
+    return {'status': 'ok', 'version': __version__}
+
+
+# ============================================================================================== enrôlement
+class SetupIn(BaseModel):
+    code: str = Field(max_length=64)
+    username: str = Field(pattern=r'^[a-z][a-z0-9_.-]{2,31}$')
+    password: str = Field(min_length=12, max_length=200)
+
+
+class SetupConfirm(BaseModel):
+    username: str
+    totp: str
+
+
+def _needs_enrollment() -> bool:
+    return not db.q("SELECT 1 FROM local_user WHERE role='admin' AND disabled=0")
+
+
+@app.get('/api/v1/setup')
+def setup_state():
+    return {'needs_enrollment': _needs_enrollment(), 'version': __version__, 'hostname': socket.gethostname()}
+
+
+@app.post('/api/v1/setup')
+def setup(b: SetupIn, request: Request):
+    if not _needs_enrollment():
+        raise HTTPException(409, 'enrôlement déjà terminé')
+    auth.throttle(ip_of(request))
+    code = db.read_secret('enroll-code')
+    import hmac
+    if not code or not hmac.compare_digest(code.strip().upper(), b.code.strip().upper()):
+        auth.fail(ip_of(request))
+        db.audit('?', ip_of(request), 'enrolement', b.username, result='refusé')
+        raise HTTPException(401, 'code d\'enrôlement invalide (affiché sur la console de la VM)')
+    db.x('DELETE FROM local_user WHERE disabled=1 AND role=\'admin\'')
+    db.x('INSERT INTO local_user(username, pw_hash, role, created, disabled) VALUES(?,?,?,?,1)',
+         (b.username, auth.hash_password(b.password), 'admin', int(time.time())))
+    sec = auth.totp_new()
+    db.write_secret(f'totp-{b.username}', sec)
+    uri = auth.otpauth_uri(sec, b.username, request.url.hostname or 'kastel')
+    return {'secret': sec, 'uri': uri, 'qr_svg': auth.qr_svg(uri)}
+
+
+@app.post('/api/v1/setup/confirm')
+def setup_confirm(b: SetupConfirm, request: Request, response: Response):
+    if not _needs_enrollment():
+        raise HTTPException(409, 'enrôlement déjà terminé')
+    u = db.one('SELECT * FROM local_user WHERE username=? AND disabled=1', (b.username,))
+    sec = db.read_secret(f'totp-{b.username}') if u else None
+    if not u or not sec or not auth.totp_check(sec, b.totp, b.username):
+        auth.fail(ip_of(request))
+        raise HTTPException(401, 'code TOTP invalide')
+    db.x('UPDATE local_user SET disabled=0 WHERE username=?', (b.username,))
+    db.delete_secret('enroll-code')
+    db.audit(b.username, ip_of(request), 'enrolement', b.username, {'role': 'admin'})
+    user = auth.User(sub=f'local:{b.username}', name=b.username, role='admin', source='local',
+                     auth_time=int(time.time()))
+    auth.set_session(response, user)
+    _issue_without_code()
+    return {'ok': True}
+
+
+def _issue_without_code():
+    try:
+        txt = open('/etc/issue').read()
+        txt = '\n'.join(l for l in txt.splitlines() if not l.startswith('Code d\'enrôlement')) + '\n'
+        open('/etc/issue', 'w').write(txt)
+    except OSError:
+        pass
+
+
+# ============================================================================================== connexion
+class LoginIn(BaseModel):
+    username: str = Field(max_length=64)
+    password: str = Field(max_length=200)
+    totp: str = Field(max_length=10)
+
+
+@app.post('/auth/login')
+def login(b: LoginIn, request: Request, response: Response):
+    u = auth.local_login(b.username, b.password, b.totp, ip_of(request))
+    auth.set_session(response, u)
+    return {'ok': True}
+
+
+@app.get('/auth/oidc')
+def oidc_start(request: Request, next: str = '/'):
+    return RedirectResponse(auth.authorize_url(request, next))
+
+
+@app.get('/auth/callback')
+def oidc_callback(request: Request, code: str = '', state: str = ''):
+    u, nxt = auth.oidc_callback(request, code, state)
+    r = RedirectResponse(nxt or '/')
+    auth.set_session(r, u)
+    return r
+
+
+@app.post('/auth/logout')
+def logout(request: Request, response: Response):
+    auth.clear_session(response)
+    return {'redirect': auth.logout_url(request)}
+
+
+@app.get('/api/v1/me')
+def me(u: auth.User = READER):
+    cfg = auth.oidc_cfg()
+    return {**u.as_dict(), 'oidc': bool(cfg['enabled'] and cfg['issuer'])}
+
+
+@app.get('/api/v1/auth/methods')
+def auth_methods():
+    cfg = auth.oidc_cfg()
+    return {'oidc': bool(cfg['enabled'] and cfg['issuer']), 'local': True}
+
+
+# ============================================================================================== tableau de bord
+def _vm_summary(v: dict, slas: dict) -> dict:
+    r = scheduler.rpo(v['uuid'])
+    s = slas.get(v['sla_id'])
+    pts = db.one('SELECT COUNT(*) n, COALESCE(SUM(bytes_stored),0) st FROM point WHERE vm_uuid=? AND '
+                 'forgotten IS NULL', (v['uuid'],))
+    act = jobs.active_for(v['uuid'])
+    state = 'non protégée'
+    if s:
+        lim = s['frequency_hours'] * 3600 * 2
+        if v['last_error']:
+            state = 'échec'
+        elif r['rpo_s'] is None:
+            state = 'en attente'
+        elif r['rpo_s'] > lim:
+            state = 'RPO dépassé'
+        else:
+            state = 'protégée'
+    return {**v, 'sla_name': s['name'] if s else None, 'frequency_hours': s['frequency_hours'] if s else None,
+            **r, 'points': pts['n'], 'stored': pts['st'], 'state': state,
+            'active_session': act['id'] if act else None, 'active_kind': act['kind'] if act else None}
+
+
+@app.get('/api/v1/dashboard')
+def dashboard(_: auth.User = READER):
+    slas = {s['id']: s for s in db.q('SELECT * FROM sla')}
+    vms = [_vm_summary(v, slas) for v in db.q('SELECT * FROM vm WHERE sla_id IS NOT NULL ORDER BY name')]
+    now = time.time()
+    day = db.q('SELECT state, COUNT(*) n FROM session WHERE created > ? GROUP BY state', (now - 86400,))
+    return {
+        'version': __version__,
+        'vms_total': db.one('SELECT COUNT(*) n FROM vm')['n'],
+        'vms_protected': len(vms),
+        'states': {k: sum(1 for v in vms if v['state'] == k) for k in
+                   ('protégée', 'en attente', 'RPO dépassé', 'échec')},
+        'verified': sum(1 for v in vms if v['proven_point']),
+        'worst_rpo_s': max((v['rpo_s'] for v in vms if v['rpo_s'] is not None), default=None),
+        'worst_proven_rpo_s': max((v['proven_rpo_s'] for v in vms if v['proven_rpo_s'] is not None),
+                                  default=None),
+        'points': db.one('SELECT COUNT(*) n FROM point WHERE forgotten IS NULL')['n'],
+        'bytes_read': db.one('SELECT COALESCE(SUM(bytes_read),0) n FROM point WHERE forgotten IS NULL')['n'],
+        'bytes_stored': db.one('SELECT COALESCE(SUM(bytes_stored),0) n FROM point WHERE forgotten IS NULL')['n'],
+        'provisioned': db.one('SELECT COALESCE(SUM(provisioned),0) n FROM point WHERE forgotten IS NULL')['n'],
+        'sessions_24h': {r['state']: r['n'] for r in day},
+        'running': db.q("SELECT id, kind, target_name, progress, started FROM session WHERE state='en cours'"),
+        'alerts': db.q('SELECT * FROM alert WHERE acked=0 ORDER BY ts DESC LIMIT 20'),
+        'repositories': repos.all_repos(),
+        'vms': vms,
+        'vcenters': [{k: v[k] for k in ('id', 'host')} for v in db.q('SELECT * FROM vcenter')],
+        'slas': len(slas),
+    }
+
+
+@app.get('/api/v1/schema')
+def schema(_: auth.User = READER):
+    """Valeurs réelles pour le schéma vivant de l'interface (appliance, vCenter, dépôts, réseau de test)."""
+    lab = config.LAB_IFACE
+    addrs = subprocess.run(['ip', '-4', '-o', 'addr', 'show', 'scope', 'global'], capture_output=True,
+                           text=True).stdout
+    mgmt = re.findall(r'^\d+: (\S+)\s+inet (\S+)', addrs, re.M)
+    last = db.one('SELECT * FROM session WHERE kind=\'sauvegarde\' ORDER BY created DESC LIMIT 1')
+    lastt = db.one('SELECT * FROM session WHERE kind=\'test\' ORDER BY created DESC LIMIT 1')
+    return {'appliance': {'hostname': socket.gethostname(), 'version': __version__,
+                          'addresses': [{'iface': i, 'address': a} for i, a in mgmt if i != lab],
+                          'lab_iface': lab},
+            'vcenters': [{'host': v['host'], 'scope': json.loads(v['scope'] or '[]')}
+                         for v in db.q('SELECT * FROM vcenter')],
+            'repositories': [{'name': r['name'], 'server': r['server'], 'export': r['export'],
+                              'mounted': r['mounted'], 'free': r['free'], 'total': r['total'],
+                              'points': r['points']} for r in repos.all_repos()],
+            'slas': db.q('SELECT name, frequency_hours, retention_points, test_network FROM sla'),
+            'protected': db.one('SELECT COUNT(*) n FROM vm WHERE sla_id IS NOT NULL')['n'],
+            'last_backup': last and {k: last[k] for k in ('target_name', 'state', 'created', 'ended')},
+            'last_test': lastt and {k: lastt[k] for k in ('target_name', 'state', 'created', 'ended')}}
+
+
+# ============================================================================================== VM et points
+@app.get('/api/v1/vms')
+def vms(protected: bool | None = None, q: str = '', _: auth.User = READER):
+    slas = {s['id']: s for s in db.q('SELECT * FROM sla')}
+    rows = db.q('SELECT * FROM vm ORDER BY name')
+    if protected is not None:
+        rows = [r for r in rows if bool(r['sla_id']) == protected]
+    if q:
+        rows = [r for r in rows if q.lower() in r['name'].lower()]
+    return [_vm_summary(r, slas) for r in rows[:2000]]
+
+
+def _vm(uuid: str) -> dict:
+    v = db.one('SELECT * FROM vm WHERE uuid=?', (uuid,))
+    if not v:
+        raise HTTPException(404, 'VM inconnue')
+    return v
+
+
+@app.get('/api/v1/vms/by-moid/{moid}')
+def vm_by_moid(moid: str, _: auth.User = READER):
+    v = db.one('SELECT * FROM vm WHERE moid=?', (moid,))
+    if not v:
+        raise HTTPException(404, 'VM inconnue de kastel (hors périmètre ou inventaire à actualiser)')
+    return vm_detail(v['uuid'])
+
+
+def vm_detail(uuid: str) -> dict:
+    v = _vm(uuid)
+    slas = {s['id']: s for s in db.q('SELECT * FROM sla')}
+    out = _vm_summary(v, slas)
+    out['points_list'] = [_point_public(p) for p in db.q('SELECT * FROM point WHERE vm_uuid=? AND forgotten IS NULL '
+                                                         'ORDER BY created DESC', (uuid,))]
+    out['sessions'] = db.q('SELECT id, kind, state, created, started, ended, progress, error, actor FROM session '
+                           "WHERE target IN (?, ?) OR (kind='fichiers' AND target=?) ORDER BY created DESC LIMIT 50",
+                           (uuid, f'test:{uuid}', f'fichiers:{uuid}'))
+    return out
+
+
+@app.get('/api/v1/vms/{uuid}')
+def vm_get(uuid: str, _: auth.User = READER):
+    return vm_detail(uuid)
+
+
+@app.post('/api/v1/vms/{uuid}/backup')
+def vm_backup(uuid: str, request: Request, u: auth.User = OPERATOR):
+    v = _vm(uuid)
+    if not v['sla_id']:
+        raise HTTPException(400, 'VM sans SLA : affecter un SLA d\'abord')
+    sid = backup.submit_backup(uuid, u.name, 'manuel')
+    db.audit(u.name, ip_of(request), 'vm.sauvegarder', v['name'], {'session': sid})
+    return {'session': sid}
+
+
+def _point_public(p: dict) -> dict:
+    m = json.loads(p['manifest'])
+    return {k: p[k] for k in ('id', 'vm_uuid', 'vm_name', 'repository_id', 'created', 'kind', 'parent',
+                              'consistency', 'bytes_read', 'bytes_stored', 'provisioned', 'verified', 'verified_at',
+                              'indexed', 'files', 'session_id')} | {
+        'verify_detail': json.loads(p['verify_detail']) if p['verify_detail'] else None,
+        'disks': m.get('disks', []), 'vm': {k: m['vm'].get(k) for k in ('name', 'guest_id', 'guest_full_name',
+                                                                          'num_cpu', 'memory_mb', 'firmware',
+                                                                          'host', 'datastore', 'nics')},
+        'sla': m.get('sla')}
+
+
+@app.get('/api/v1/points')
+def points(vm: str | None = None, limit: int = 500, _: auth.User = READER):
+    if vm:
+        rows = db.q('SELECT * FROM point WHERE vm_uuid=? AND forgotten IS NULL ORDER BY created DESC LIMIT ?',
+                    (vm, limit))
+    else:
+        rows = db.q('SELECT * FROM point WHERE forgotten IS NULL ORDER BY created DESC LIMIT ?', (limit,))
+    return [_point_public(p) for p in rows]
+
+
+def _point(pid: str) -> dict:
+    p = db.one('SELECT * FROM point WHERE id=? AND forgotten IS NULL', (pid,))
+    if not p:
+        raise HTTPException(404, 'point inconnu')
+    return p
+
+
+@app.get('/api/v1/points/{pid}')
+def point_get(pid: str, _: auth.User = READER):
+    return _point_public(_point(pid))
+
+
+class RestoreIn(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    host: str | None = None
+    datastore: str | None = None
+    network: str | None = None
+    power_on: bool = False
+    keep_mac: bool = False
+    connect_nics: bool | None = None   # None : déconnectées si la VM d'origine existe encore
+
+
+@app.post('/api/v1/points/{pid}/restore')
+def point_restore(pid: str, b: RestoreIn, request: Request, u: auth.User = OPERATOR):
+    p = _point(pid)
+    sid = restore.submit(pid, b.name, u.name, b.host, b.datastore, b.network, b.power_on, b.keep_mac,
+                         b.connect_nics)
+    db.audit(u.name, ip_of(request), 'vm.restaurer.demande', p['vm_name'], {'point': pid, 'vers': b.name,
+                                                                           'session': sid})
+    return {'session': sid}
+
+
+class TestIn(BaseModel):
+    network: str | None = None
+
+
+@app.post('/api/v1/points/{pid}/test')
+def point_test(pid: str, request: Request, b: TestIn | None = None, u: auth.User = OPERATOR):
+    p = _point(pid)
+    sid = verify.submit(pid, u.name, b.network if b else None)
+    db.audit(u.name, ip_of(request), 'point.tester.demande', p['vm_name'], {'point': pid, 'session': sid})
+    return {'session': sid}
+
+
+class ReauthIn(BaseModel):
+    totp: str | None = None
+
+
+@app.post('/api/v1/points/{pid}/delete')
+def point_delete(pid: str, b: ReauthIn, u: auth.User = ADMIN):
+    auth.require_reauth(u, b.totp)
+    retention.forget_point(pid, u.name)
+    return {'ok': True}
+
+
+# ============================================================================================== fichiers
+@app.post('/api/v1/points/{pid}/mount')
+def point_mount(pid: str, u: auth.User = OPERATOR):
+    _point(pid)
+    try:
+        s = mounts.open_point(pid, u.name)
+    except mounts.MountError as e:
+        raise HTTPException(400, str(e))
+    return mounts.public(s)
+
+
+@app.get('/api/v1/mounts')
+def mounts_list(_: auth.User = OPERATOR):
+    return mounts.list_sessions()
+
+
+@app.get('/api/v1/mounts/{mid}')
+def mount_get(mid: str, _: auth.User = OPERATOR):
+    try:
+        s = mounts.get(mid)
+        out = mounts.public(s)
+        out['guest_roots'] = filerestore.guest_roots(s)
+        return out
+    except mounts.MountError as e:
+        raise HTTPException(404, str(e))
+
+
+@app.delete('/api/v1/mounts/{mid}')
+def mount_close(mid: str, _: auth.User = OPERATOR):
+    mounts.close(mid)
+    return {'ok': True}
+
+
+@app.get('/api/v1/mounts/{mid}/ls')
+def mount_ls(mid: str, vol: str, path: str = '/', _: auth.User = OPERATOR):
+    try:
+        return filerestore.list_dir(mid, vol, path)
+    except mounts.MountError as e:
+        raise HTTPException(404, str(e))
+
+
+@app.get('/api/v1/mounts/{mid}/preview')
+def mount_preview(mid: str, vol: str, path: str, _: auth.User = OPERATOR):
+    try:
+        return filerestore.preview(mid, vol, path)
+    except mounts.MountError as e:
+        raise HTTPException(404, str(e))
+
+
+class DownloadIn(BaseModel):
+    volume: str
+    paths: list[str] = Field(min_length=1, max_length=1000)
+    format: str = 'zip'
+
+
+@app.post('/api/v1/mounts/{mid}/download')
+def mount_download(mid: str, b: DownloadIn, u: auth.User = OPERATOR):
+    tok = filerestore.create_link(mid, b.volume, b.paths, b.format, u.name)
+    return {'url': f'/dl/{tok}', 'expires_in': filerestore.LINK_TTL}
+
+
+@app.get('/dl/{tok}')
+def download(tok: str):
+    try:
+        l = filerestore.link(tok)
+        s = mounts.get(l['mid'])
+    except mounts.MountError as e:
+        raise HTTPException(404, str(e))
+    import queue
+    q: queue.Queue = queue.Queue(maxsize=16)
+
+    class W:
+        def write(self, b):
+            q.put(bytes(b))
+            return len(b)
+
+        def flush(self):
+            pass
+
+        def tell(self):
+            raise OSError
+
+    def produce():
+        try:
+            if l['fmt'] == 'zip':
+                filerestore.build_zip(s, l['vol'], l['paths'], W())
+            else:
+                filerestore.build_tar(s, l['vol'], l['paths'], W())
+        finally:
+            q.put(None)
+    threading.Thread(target=produce, daemon=True).start()
+
+    def gen():
+        while True:
+            b = q.get()
+            if b is None:
+                return
+            yield b
+    base = re.sub(r'[^A-Za-z0-9._-]', '_', f'{s["vm_name"]}-{s["point_id"]}')
+    ext = 'zip' if l['fmt'] == 'zip' else 'tar.gz'
+    return StreamingResponse(gen(), media_type='application/zip' if ext == 'zip' else 'application/gzip',
+                             headers={'Content-Disposition': f'attachment; filename="{base}.{ext}"'})
+
+
+class FileRestoreIn(BaseModel):
+    volume: str
+    paths: list[str] = Field(min_length=1, max_length=1000)
+    target_vm: str | None = None
+    destination: str | None = None
+    mode: str = 'garder'
+    guest_user: str = Field(min_length=1, max_length=200)
+    guest_password: str = Field(min_length=1, max_length=500)
+
+
+@app.post('/api/v1/mounts/{mid}/restore')
+def mount_restore(mid: str, b: FileRestoreIn, request: Request, u: auth.User = OPERATOR):
+    sid = filerestore.submit_to_vm(mid, b.volume, b.paths, b.target_vm, b.destination, b.mode, b.guest_user,
+                                   b.guest_password, u.name)
+    db.audit(u.name, ip_of(request), 'fichiers.restaurer.demande', mid, {'session': sid, 'chemins': b.paths[:50]})
+    return {'session': sid}
+
+
+@app.get('/api/v1/search')
+def search(q: str, vm: str | None = None, mtime_from: int | None = None, mtime_to: int | None = None,
+           size_min: int | None = None, size_max: int | None = None, point_from: int | None = None,
+           point_to: int | None = None, kind: str | None = None, limit: int = Query(200, le=1000),
+           _: auth.User = READER):
+    return fileindex.search(q, vm, mtime_from, mtime_to, size_min, size_max, point_from, point_to, kind, limit)
+
+
+@app.post('/api/v1/points/{pid}/reindex')
+def point_reindex(pid: str, u: auth.User = OPERATOR):
+    _point(pid)
+    n = fileindex.index_point(pid)
+    db.audit(u.name, '-', 'point.indexer', pid, {'entrees': n})
+    return {'files': n}
+
+
+# ============================================================================================== sessions, alertes
+@app.get('/api/v1/sessions')
+def sessions(kind: str | None = None, state: str | None = None, limit: int = Query(200, le=2000),
+             _: auth.User = READER):
+    where, args = [], []
+    if kind:
+        where.append('kind=?')
+        args.append(kind)
+    if state:
+        where.append('state=?')
+        args.append(state)
+    w = ('WHERE ' + ' AND '.join(where)) if where else ''
+    return db.q(f'SELECT id, kind, target, target_name, actor, state, progress, created, started, ended, error, '
+                f'result FROM session {w} ORDER BY created DESC LIMIT ?', args + [limit])
+
+
+@app.get('/api/v1/sessions/{sid}')
+def session_get(sid: str, _: auth.User = READER):
+    s = db.one('SELECT * FROM session WHERE id=?', (sid,))
+    if not s:
+        raise HTTPException(404, 'session inconnue')
+    s['params'] = {k: v for k, v in json.loads(s['params']).items() if k != 'guest_password'}
+    s['result'] = json.loads(s['result'] or '{}')
+    return s
+
+
+@app.post('/api/v1/sessions/{sid}/cancel')
+def session_cancel(sid: str, request: Request, u: auth.User = OPERATOR):
+    ok = jobs.cancel(sid)
+    db.audit(u.name, ip_of(request), 'session.annuler', sid, result='ok' if ok else 'sans effet')
+    return {'ok': ok}
+
+
+@app.get('/api/v1/alerts')
+def alerts(all: bool = False, _: auth.User = READER):
+    return db.q('SELECT * FROM alert ' + ('' if all else 'WHERE acked=0 ') + 'ORDER BY ts DESC LIMIT 500')
+
+
+@app.post('/api/v1/alerts/{aid}/ack')
+def alert_ack(aid: int, u: auth.User = OPERATOR):
+    db.x('UPDATE alert SET acked=1 WHERE id=?', (aid,))
+    db.audit(u.name, '-', 'alerte.acquitter', str(aid))
+    return {'ok': True}
+
+
+@app.get('/api/v1/audit')
+def audit_list(limit: int = Query(500, le=5000), _: auth.User = READER):
+    return db.q('SELECT * FROM audit ORDER BY id DESC LIMIT ?', (limit,))
+
+
+@app.get('/api/v1/audit/verify')
+def audit_verify(_: auth.User = READER):
+    return db.audit_verify()
+
+
+# ============================================================================================== SLA
+class SlaIn(BaseModel):
+    name: str
+    frequency_hours: int = 24
+    retention_points: int = 14
+    retention_days: int = 0
+    repository_id: str
+    window_start: str | None = None
+    verify_every_days: int = 1
+    test_network: str | None = None
+    quiesce: bool = True
+    index_files: bool = True
+    enabled: bool = True
+
+
+@app.get('/api/v1/slas')
+def slas(_: auth.User = READER):
+    out = []
+    for s in db.q('SELECT * FROM sla ORDER BY name'):
+        s['assignments'] = db.q('SELECT * FROM sla_assignment WHERE sla_id=?', (s['id'],))
+        s['vms'] = db.one('SELECT COUNT(*) n FROM vm WHERE sla_id=?', (s['id'],))['n']
+        out.append(s)
+    return out
+
+
+@app.post('/api/v1/slas')
+def sla_create(b: SlaIn, u: auth.User = ADMIN):
+    return {'id': sla.create(b.model_dump(), u.name)}
+
+
+@app.put('/api/v1/slas/{sid}')
+def sla_update(sid: str, b: SlaIn, u: auth.User = ADMIN):
+    sla.update(sid, b.model_dump(), u.name)
+    return {'ok': True}
+
+
+@app.delete('/api/v1/slas/{sid}')
+def sla_delete(sid: str, u: auth.User = ADMIN):
+    sla.delete(sid, u.name)
+    return {'ok': True}
+
+
+class AssignIn(BaseModel):
+    sla_id: str | None
+    vcenter_id: str
+    kind: str
+    ref: str
+    label: str = ''
+
+
+@app.post('/api/v1/assignments')
+def assign(b: AssignIn, u: auth.User = OPERATOR):
+    if not db.one('SELECT 1 FROM vcenter WHERE id=?', (b.vcenter_id,)):
+        raise HTTPException(404, 'vCenter inconnu')
+    sla.assign(b.sla_id, b.vcenter_id, b.kind, b.ref, b.label or b.ref, u.name)
+    vc = db.one('SELECT * FROM vcenter WHERE id=?', (b.vcenter_id,))
+    r = sla.sync(vc)
+    return {'ok': True, 'sync': r}
+
+
+@app.get('/api/v1/assignments')
+def assignments(_: auth.User = READER):
+    return db.q('SELECT a.*, s.name AS sla_name FROM sla_assignment a JOIN sla s ON s.id = a.sla_id ORDER BY label')
+
+
+# ============================================================================================== vCenter
+class VcIn(BaseModel):
+    host: str = Field(pattern=r'^[A-Za-z0-9.:-]{1,253}$')
+    username: str = Field(max_length=200)
+    password: str = Field(max_length=500)
+    thumbprint: str = Field(pattern=r'^([0-9A-Fa-f]{2}:){31}[0-9A-Fa-f]{2}$')
+    scope: list[str] = Field(default_factory=list, max_length=100)
+
+
+@app.get('/api/v1/vcenters/probe')
+def vc_probe(host: str, _: auth.User = ADMIN):
+    if not re.fullmatch(r'^[A-Za-z0-9.:-]{1,253}$', host):
+        raise HTTPException(400, 'adresse invalide')
+    try:
+        fp, pem = vsphere.fetch_thumbprint(host)
+    except OSError as e:
+        raise HTTPException(400, f'{host} injoignable : {e}')
+    return {'thumbprint': fp, 'pem': pem}
+
+
+@app.get('/api/v1/vcenters')
+def vcenters(_: auth.User = READER):
+    out = []
+    for v in db.q('SELECT * FROM vcenter ORDER BY host'):
+        v['scope'] = json.loads(v['scope'] or '[]')
+        v['vms'] = db.one('SELECT COUNT(*) n FROM vm WHERE vcenter_id=?', (v['id'],))['n']
+        out.append(v)
+    return out
+
+
+@app.post('/api/v1/vcenters')
+def vc_add(b: VcIn, u: auth.User = ADMIN):
+    if db.one('SELECT 1 FROM vcenter WHERE host=?', (b.host,)):
+        raise HTTPException(409, 'vCenter déjà enregistré')
+    vid = db.new_id('v')
+    tp = b.thumbprint.upper()
+    db.write_secret(f'vcenter-{vid}', b.password)
+    vc = {'id': vid, 'host': b.host, 'username': b.username, 'thumbprint': tp, 'scope': json.dumps(b.scope)}
+    try:
+        c = vsphere.Conn(vc)
+        try:
+            iu = c.content.about.instanceUuid
+            dcs = {dc.name for dc in c.view(vsphere.vim.Datacenter)}
+        finally:
+            c.close()
+    except vsphere.VsphereError as e:
+        db.delete_secret(f'vcenter-{vid}')
+        raise HTTPException(400, str(e))
+    unknown = set(b.scope) - dcs
+    if unknown:
+        db.delete_secret(f'vcenter-{vid}')
+        raise HTTPException(400, f'centre(s) de données inconnu(s) : {", ".join(sorted(unknown))}')
+    db.x('INSERT INTO vcenter(id, host, username, thumbprint, instance_uuid, scope, created) VALUES(?,?,?,?,?,?,?)',
+         (vid, b.host, b.username, tp, iu, json.dumps(b.scope), int(time.time())))
+    db.audit(u.name, '-', 'vcenter.ajouter', b.host, {'compte': b.username, 'perimetre': b.scope})
+    vc = db.one('SELECT * FROM vcenter WHERE id=?', (vid,))
+    return {'id': vid, 'sync': sla.sync(vc)}
+
+
+class VcScopeIn(BaseModel):
+    scope: list[str] = Field(default_factory=list, max_length=100)
+
+
+@app.put('/api/v1/vcenters/{vid}/scope')
+def vc_scope(vid: str, b: VcScopeIn, u: auth.User = ADMIN):
+    vc = db.one('SELECT * FROM vcenter WHERE id=?', (vid,))
+    if not vc:
+        raise HTTPException(404, 'vCenter inconnu')
+    db.x('UPDATE vcenter SET scope=? WHERE id=?', (json.dumps(b.scope), vid))
+    db.audit(u.name, '-', 'vcenter.perimetre', vc['host'], {'perimetre': b.scope})
+    return {'sync': sla.sync(db.one('SELECT * FROM vcenter WHERE id=?', (vid,)))}
+
+
+@app.delete('/api/v1/vcenters/{vid}')
+def vc_delete(vid: str, u: auth.User = ADMIN):
+    vc = db.one('SELECT * FROM vcenter WHERE id=?', (vid,))
+    if not vc:
+        raise HTTPException(404, 'vCenter inconnu')
+    db.x('DELETE FROM sla_assignment WHERE vcenter_id=?', (vid,))
+    db.x('DELETE FROM vm WHERE vcenter_id=?', (vid,))
+    db.x('DELETE FROM vcenter WHERE id=?', (vid,))
+    db.delete_secret(f'vcenter-{vid}')
+    db.audit(u.name, '-', 'vcenter.retirer', vc['host'])
+    return {'ok': True}
+
+
+@app.post('/api/v1/vcenters/{vid}/sync')
+def vc_sync(vid: str, _: auth.User = OPERATOR):
+    vc = db.one('SELECT * FROM vcenter WHERE id=?', (vid,))
+    if not vc:
+        raise HTTPException(404, 'vCenter inconnu')
+    return sla.sync(vc)
+
+
+def _with_vc(vid: str, fn):
+    vc = db.one('SELECT * FROM vcenter WHERE id=?', (vid,))
+    if not vc:
+        raise HTTPException(404, 'vCenter inconnu')
+    c = vsphere.Conn(vc)
+    try:
+        return fn(c, vc)
+    finally:
+        c.close()
+
+
+@app.get('/api/v1/vcenters/{vid}/folders')
+def vc_folders(vid: str, _: auth.User = READER):
+    def f(c, vc):
+        scope = set(json.loads(vc['scope'] or '[]'))
+        return [x for x in c.folders() if not scope or x['path'].split('/')[0] in scope]
+    return _with_vc(vid, f)
+
+
+@app.get('/api/v1/vcenters/{vid}/tags')
+def vc_tags(vid: str, _: auth.User = READER):
+    return _with_vc(vid, lambda c, vc: c.tags())
+
+
+@app.get('/api/v1/vcenters/{vid}/hosts')
+def vc_hosts(vid: str, _: auth.User = READER):
+    def f(c, vc):
+        scope = set(json.loads(vc['scope'] or '[]'))
+        out = []
+        for dc in c.view(vsphere.vim.Datacenter):
+            if scope and dc.name not in scope:
+                continue
+            for h in c.view(vsphere.vim.HostSystem, dc.hostFolder):
+                if h.runtime.connectionState != 'connected':
+                    continue
+                out.append({'name': h.name, 'datacenter': dc.name,
+                            'datastores': [{'name': d.name, 'free': d.summary.freeSpace,
+                                            'capacity': d.summary.capacity} for d in h.datastore
+                                           if d.summary.accessible],
+                            'networks': sorted({n.name for n in h.network})})
+        return out
+    return _with_vc(vid, f)
+
+
+# ============================================================================================== dépôts
+class RepoIn(BaseModel):
+    name: str
+    server: str
+    export: str
+    passphrase: str | None = None
+    options: str = ''
+
+
+@app.get('/api/v1/repositories')
+def repositories(_: auth.User = READER):
+    return repos.all_repos()
+
+
+@app.post('/api/v1/repositories')
+def repo_add(b: RepoIn, u: auth.User = ADMIN):
+    try:
+        return repos.create(b.name, b.server, b.export, b.passphrase, b.options, u.name)
+    except (repos.RepoError, engine.EngineError) as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post('/api/v1/repositories/{rid}/check')
+def repo_check(rid: str, read_data: bool = False, u: auth.User = OPERATOR):
+    r = repos.get(rid)
+    repos.mount(r)
+    args = ['check'] + (['--read-data'] if read_data else [])
+    try:
+        out = engine.run(r, args)
+        ok = True
+    except engine.EngineError as e:
+        out, ok = {'error': str(e)}, False
+    db.audit(u.name, '-', 'depot.verifier', r['name'], {'lecture': read_data}, result='ok' if ok else 'incohérent')
+    return {'ok': ok, 'result': out}
+
+
+@app.post('/api/v1/repositories/{rid}/key')
+def repo_key(rid: str, b: ReauthIn, u: auth.User = ADMIN):
+    """Clé brute du dépôt (outil de restauration autonome) ; ré-authentification exigée, audité."""
+    auth.require_reauth(u, b.totp)
+    r = repos.get(rid)
+    from .backup import _tmpfile
+    out = _tmpfile('')
+    try:
+        os.unlink(out)
+        engine.run(r, ['repo', 'export-key', '--out', out])
+        key = open(out).read()
+    finally:
+        if os.path.exists(out):
+            os.unlink(out)
+    db.audit(u.name, '-', 'depot.exporter_cle', r['name'])
+    return Response(key, media_type='application/octet-stream',
+                    headers={'Content-Disposition': f'attachment; filename="kastel-{r["name"]}.key"'})
+
+
+# ============================================================================================== comptes, jetons
+class UserIn(BaseModel):
+    username: str = Field(pattern=r'^[a-z][a-z0-9_.-]{2,31}$')
+    password: str = Field(min_length=12, max_length=200)
+    role: str = Field(pattern=r'^(admin|operator|reader)$')
+
+
+@app.get('/api/v1/users')
+def users(_: auth.User = ADMIN):
+    return db.q('SELECT username, role, created, last_login, disabled FROM local_user ORDER BY username')
+
+
+@app.post('/api/v1/users')
+def user_add(b: UserIn, request: Request, u: auth.User = ADMIN):
+    if db.one('SELECT 1 FROM local_user WHERE username=?', (b.username,)):
+        raise HTTPException(409, 'compte existant')
+    db.x('INSERT INTO local_user(username, pw_hash, role, created) VALUES(?,?,?,?)',
+         (b.username, auth.hash_password(b.password), b.role, int(time.time())))
+    sec = auth.totp_new()
+    db.write_secret(f'totp-{b.username}', sec)
+    db.audit(u.name, ip_of(request), 'compte.creer', b.username, {'role': b.role})
+    uri = auth.otpauth_uri(sec, b.username, request.url.hostname or 'kastel')
+    return {'secret': sec, 'uri': uri, 'qr_svg': auth.qr_svg(uri)}
+
+
+@app.delete('/api/v1/users/{name}')
+def user_del(name: str, request: Request, u: auth.User = ADMIN):
+    if name == u.name:
+        raise HTTPException(400, 'impossible de supprimer son propre compte')
+    if db.one("SELECT role FROM local_user WHERE username=?", (name,)) == {'role': 'admin'} and \
+            db.one("SELECT COUNT(*) n FROM local_user WHERE role='admin' AND disabled=0")['n'] <= 1:
+        raise HTTPException(400, 'dernier compte administrateur')
+    db.x('DELETE FROM local_user WHERE username=?', (name,))
+    db.delete_secret(f'totp-{name}')
+    db.audit(u.name, ip_of(request), 'compte.supprimer', name)
+    return {'ok': True}
+
+
+class TokenIn(BaseModel):
+    name: str = Field(pattern=r'^[A-Za-z0-9 _.-]{1,64}$')
+    role: str = Field(pattern=r'^(admin|operator|reader)$')
+    days: int = Field(90, ge=1, le=730)
+
+
+@app.get('/api/v1/tokens')
+def tokens(_: auth.User = ADMIN):
+    return db.q('SELECT id, name, role, created, expires, actor, last_used FROM api_token ORDER BY created DESC')
+
+
+@app.post('/api/v1/tokens')
+def token_add(b: TokenIn, u: auth.User = ADMIN):
+    tok = auth.token_create(b.name, b.role, b.days, u.name)
+    db.audit(u.name, '-', 'jeton.creer', b.name, {'role': b.role, 'jours': b.days})
+    return {'token': tok}
+
+
+@app.delete('/api/v1/tokens/{tid}')
+def token_del(tid: str, u: auth.User = ADMIN):
+    db.x('DELETE FROM api_token WHERE id=?', (tid,))
+    db.audit(u.name, '-', 'jeton.supprimer', tid)
+    return {'ok': True}
+
+
+# ============================================================================================== réglages
+class OidcIn(BaseModel):
+    enabled: bool
+    issuer: str = Field('', max_length=300)
+    client_id: str = Field('kastel', max_length=200)
+    client_secret: str | None = Field(None, max_length=500)
+    groups_claim: str = 'groups'
+    username_claim: str = 'preferred_username'
+    scopes: str = 'openid profile email'
+    roles: dict[str, list[str]] = Field(default_factory=dict)
+    public_url: str = ''
+
+
+@app.get('/api/v1/settings')
+def settings(_: auth.User = ADMIN):
+    cfg = auth.oidc_cfg()
+    return {'oidc': cfg, 'oidc_secret_set': bool(db.read_secret('oidc-client-secret')),
+            'syslog': db.get_setting('syslog', None), 'tag_sync': db.get_setting('tag_sync', True)}
+
+
+@app.put('/api/v1/settings/oidc')
+def settings_oidc(b: OidcIn, u: auth.User = ADMIN):
+    if b.issuer and not re.fullmatch(r'^https://[A-Za-z0-9.:-]+(/[A-Za-z0-9._~%/-]*)?$', b.issuer):
+        raise HTTPException(400, 'émetteur : URL https attendue')
+    if b.public_url and not re.fullmatch(r'^https://[A-Za-z0-9.:\[\]-]+$', b.public_url):
+        raise HTTPException(400, 'URL publique : https://nom[:port]')
+    d = b.model_dump(exclude={'client_secret'})
+    d['roles'] = {k: [g for g in v if re.fullmatch(r'^[A-Za-z0-9 _./-]{1,128}$', g)]
+                  for k, v in b.roles.items() if k in auth.ROLES}
+    db.set_setting('oidc', d)
+    if b.client_secret:
+        db.write_secret('oidc-client-secret', b.client_secret)
+    db.audit(u.name, '-', 'reglages.oidc', b.issuer, {'actif': b.enabled})
+    return {'ok': True}
+
+
+class SyslogIn(BaseModel):
+    host: str = Field('', pattern=r'^[A-Za-z0-9.:-]{0,253}$')
+    port: int = Field(514, ge=1, le=65535)
+    protocol: str = Field('udp', pattern=r'^(udp|tcp)$')
+
+
+@app.put('/api/v1/settings/syslog')
+def settings_syslog(b: SyslogIn, u: auth.User = ADMIN):
+    db.set_setting('syslog', b.model_dump() if b.host else None)
+    syslogout.invalidate()
+    db.audit(u.name, '-', 'reglages.syslog', b.host or '-')
+    return {'ok': True}
+
+
+class TagSyncIn(BaseModel):
+    enabled: bool
+
+
+@app.put('/api/v1/settings/tag-sync')
+def settings_tags(b: TagSyncIn, u: auth.User = ADMIN):
+    db.set_setting('tag_sync', b.enabled)
+    db.audit(u.name, '-', 'reglages.etiquettes', str(b.enabled))
+    return {'ok': True}
+
+
+# ============================================================================================== système
+@app.get('/api/v1/system')
+def system(_: auth.User = READER):
+    from . import about
+    return {'version': __version__, 'engine': about.engine_version(), 'hostname': socket.gethostname(),
+            'update': maj.etat(), 'time': int(time.time())}
+
+
+@app.post('/api/v1/system/update')
+async def system_update(request: Request, filename: str = Query(max_length=100), u: auth.User = ADMIN):
+    """Corps de la requête = le fichier .kastel brut (application/octet-stream) ; ?filename=kastel-<v>.kastel."""
+    if db.one("SELECT 1 FROM session WHERE state IN ('en cours', 'en attente')"):
+        raise HTTPException(409, 'sessions en cours : mise à jour refusée (le service redémarre)')
+    data = await request.body()
+    try:
+        dem = maj.deposer(data, os.path.basename(filename))
+    except maj.ErreurMaj as e:
+        raise HTTPException(400, str(e))
+    db.audit(u.name, '-', 'systeme.mettre_a_jour', dem['version'], {'sha256': dem['sha256']})
+    return dem
+
+
+# ============================================================================================== modules
+# (routeurs des modules : fichier de configuration, plugin du vSphere Client)
+# routeurs-modules
+from . import configfile  # noqa: E402
+app.include_router(configfile.router)
+from . import plugin  # noqa: E402
+app.include_router(plugin.router)
+from . import ports  # noqa: E402
+
+
+@app.get('/api/v1/ports')
+def ports_get(_: auth.User = READER):
+    """Flux réseau, ports à l'écoute, règles de pare-feu et schémas de déploiement (page « Ports »)."""
+    return ports.public()
+from . import about  # noqa: E402
+app.include_router(about.router)
+
+
+# ============================================================================================== interface
+if os.path.isdir(STATIC):
+    app.mount('/static', StaticFiles(directory=STATIC), name='static')
+
+
+@app.get('/', response_class=HTMLResponse)
+def index():
+    p = os.path.join(STATIC, 'index.html')
+    if not os.path.exists(p):
+        raise HTTPException(404, 'interface absente')
+    return FileResponse(p, headers={'Cache-Control': 'no-cache'})

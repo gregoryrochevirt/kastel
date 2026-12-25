@@ -1,0 +1,8 @@
+[Unit]
+Description=kastel : surveillance des demandes de mise à jour
+
+[Path]
+PathExists=/var/lib/kastel/maj/demande.json
+
+[Install]
+WantedBy=multi-user.target

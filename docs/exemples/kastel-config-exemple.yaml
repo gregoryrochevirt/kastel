@@ -1,0 +1,95 @@
+# Fichier de configuration kastel (format kastel-config, version 1) : exemple complet.
+# Schéma : docs/kastel-config.schema.json ; documentation : docs/fichier-configuration.md.
+# Aucun secret en clair : la section « secrets » est chiffrée (scrypt → AES-256-GCM) par la phrase de passe
+# « phrase-de-passe-exemple ». Elle contient les TOTP des comptes, le secret du client OIDC, le mot de passe du
+# vCenter et la phrase de passe du dépôt. Toutes les valeurs sont des exemples (adresses de documentation RFC 5737).
+format: kastel-config
+version: 1
+meta:
+  generator: exemple
+  comment: Appliance kastel d'un site, un vCenter, un dépôt kstore
+system:
+  hostname: kastel-01a
+  timezone: Europe/Paris
+  ntp: [ntp1.exemple.lan, ntp2.exemple.lan]
+  syslog:
+    host: syslog.exemple.lan
+    port: 514
+    protocol: udp
+network:
+  management:
+    mode: static
+    address: 192.0.2.30/24
+    gateway: 192.0.2.254
+    dns: [192.0.2.53]
+    domain: exemple.lan
+  test:
+    enabled: true
+admin:
+  username: kastel-admin
+  # hash scrypt du mot de passe « motdepasse-exemple »
+  password_hash: scrypt$15$8$1$a2FzdGVsLWV4ZW1wbGUtMQ==$7a8CVoJ75fxRoEt5w/4wUPh81p4Zs9S0Gvnab5vyYis=
+users:
+  - username: operateur
+    role: operator
+    # hash scrypt du mot de passe « operateur-exemple »
+    password_hash: scrypt$15$8$1$a2FzdGVsLWV4ZW1wbGUtMg==$At8zn4CJXA5RJHhzp2qUpWTmHN6vhq/cgNfPlKvEaFU=
+oidc:
+  enabled: true
+  issuer: https://sso.exemple.lan/realms/exemple
+  client_id: kastel
+  groups_claim: groups
+  username_claim: preferred_username
+  scopes: openid profile email
+  roles:
+    admin: [kastel-admin]
+    operator: [kastel-operateur]
+    reader: [kastel-lecture]
+  public_url: https://kastel-01a.exemple.lan
+vcenters:
+  - host: vcenter.exemple.lan
+    username: svc-kastel@vsphere.local
+    thumbprint: 3A:5F:0C:9B:12:7E:44:A1:B0:6D:2E:91:C3:58:7F:0A:DE:21:34:9C:66:B8:05:F2:7D:13:AA:E9:40:CB:52:18
+    scope: [Site-A]
+repositories:
+  - name: depot-principal
+    server: 192.0.2.40
+    export: /srv/kstore/depot
+    options: ''
+slas:
+  - name: Or
+    repository: depot-principal
+    frequency_hours: 4
+    retention_points: 42
+    retention_days: 7
+    verify_every_days: 1
+    test_network: kastel-test-isole
+    quiesce: true
+    index_files: true
+    enabled: true
+  - name: Argent
+    repository: depot-principal
+    frequency_hours: 24
+    retention_points: 14
+    retention_days: 0
+    window_start: '22:00'
+    verify_every_days: 7
+    quiesce: true
+    index_files: true
+    enabled: true
+assignments:
+  - {sla: Argent, vcenter: vcenter.exemple.lan, kind: datacenter, target: Site-A}
+  - {sla: Or, vcenter: vcenter.exemple.lan, kind: folder, target: Site-A/Production/Bases}
+  - {sla: Or, vcenter: vcenter.exemple.lan, kind: tag, target: criticite/haute}
+  - {sla: Or, vcenter: vcenter.exemple.lan, kind: vm, target: srv-erp-01}
+plugin:
+  enabled: true
+  vcenter: vcenter.exemple.lan
+options:
+  tag_sync: true
+secrets:
+  kdf: scrypt-n15-r8-p1
+  cipher: AES-256-GCM
+  salt: a2FzdGVsLXNlbC1leGVtcA==
+  nonce: bm9uY2UtZXhlbXBs
+  ct: uZpFGboCZ9ZQn0bAwffPrlWJmpM96mNg53JyZmj3OA7FANFWse03BEdG9LPHIERGYc+dAC3skRn8Jh4ANxfEQt0zzpGv90Pzap1TNFw7+VI2fcC00YS+r6Bq5IQytXzXEUxleFAj0LAIJW4xyaeBh7TV+WUhj37MgwW3A1JPY5inbvSI7xDD0wMfTsKEdC2GuWqjvCvtO2u4+DEWO3S7Dh9UI5IlQfCPyiFoSFSEDzx39e2pYnBNaSBHwVAbHABVh7mvNFHRnAIykMcjad5iWp+5nV+9HkVRnR+D4163cNeKQlz8wzoUXJlh9/Y08qkBtAH3xzjfQhlmumWbs17hHtO9Z/At0YJJrEzMusJnLT7AadaU6tKWSjR4tsDN5i/0dGbYwpfb8uWmPIZp3vVuE4cF969z2GyTfk/lA1c=

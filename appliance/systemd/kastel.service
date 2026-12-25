@@ -1,0 +1,23 @@
+[Unit]
+Description=kastel : contrôleur de sauvegarde (interface web, API, plugin vSphere Client, planificateur)
+After=network-online.target kastel-premier.service remote-fs.target
+Wants=network-online.target
+Requires=kastel-premier.service
+
+[Service]
+# root : montage des dépôts NFS, des points (FUSE, losetup, device-mapper), adresses de la carte de test ; /sys
+# accessible en écriture (rescan SCSI et retrait des disques rattachés à chaud)
+Environment=PYTHONPATH=/opt/kastel/courant
+ExecStart=/usr/bin/python3 -m kastel.cli serve --host 0.0.0.0 --port 443
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectControlGroups=yes
+LockPersonality=yes
+Restart=on-failure
+RestartSec=3
+KillMode=mixed
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target

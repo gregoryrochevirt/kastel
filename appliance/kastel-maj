@@ -1,0 +1,103 @@
+#!/usr/bin/python3
+"""Installation d'une mise à jour de l'appliance (root ; déclenchée par kastel-maj.path quand le service
+web dépose /var/lib/kastel/maj/demande.json). Vérifie de nouveau le fichier (SHA-256 et contenu), installe
+la version dans /opt/kastel/versions/<v>, bascule /opt/kastel/courant, redémarre le service et revient
+à la version précédente si le service ne répond pas sur /health dans les 90 s."""
+import hashlib
+import json
+import os
+import shutil
+import ssl
+import subprocess
+import sys
+import tarfile
+import time
+import urllib.request
+
+APP = '/opt/kastel'
+MAJ = '/var/lib/kastel/maj'
+sys.path.insert(0, os.path.join(APP, 'courant'))
+from kastel import maj  # noqa: E402  — contrôle du contenu par la version installée
+
+
+def resultat(d: dict) -> None:
+    d['fin'] = time.time()
+    with open(os.path.join(MAJ, 'resultat.json'), 'w') as f:
+        json.dump(d, f)
+
+
+def sante(delai: float = 90) -> bool:
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE          # contrôle local de vie du service, sur 127.0.0.1
+    fin = time.time() + delai
+    while time.time() < fin:
+        try:
+            with urllib.request.urlopen('https://127.0.0.1/health', timeout=5, context=ctx) as r:
+                if r.status == 200:
+                    return True
+        except OSError:
+            pass
+        time.sleep(3)
+    return False
+
+
+def main() -> int:
+    chemin_dem = os.path.join(MAJ, 'demande.json')
+    try:
+        with open(chemin_dem) as f:
+            dem = json.load(f)
+    except (OSError, ValueError):
+        return 0
+    os.unlink(chemin_dem)
+    out = {'version': dem.get('version'), 'fichier': dem.get('fichier'), 'etat': 'echec'}
+    try:
+        fichier = os.path.join(MAJ, os.path.basename(dem['fichier']))
+        with open(fichier, 'rb') as f:
+            donnees = f.read()
+        if hashlib.sha256(donnees).hexdigest() != dem['sha256']:
+            raise RuntimeError('empreinte du fichier déposé différente de la demande')
+        v = maj.controler(donnees, os.path.basename(fichier))
+        dest = os.path.join(APP, 'versions', v)
+        tmp = dest + '.part'
+        shutil.rmtree(tmp, ignore_errors=True)
+        os.makedirs(tmp)
+        with tarfile.open(fichier, 'r:gz') as t:
+            t.extractall(tmp, filter='data')
+        os.unlink(os.path.join(tmp, 'SHA256SUMS'))
+        subprocess.run(['chown', '-R', 'root:root', tmp], check=True)
+        subprocess.run(['chmod', '-R', 'u=rwX,go=rX', tmp], check=True)
+        moteur = os.path.join(tmp, 'kastel', 'kastel-engine')
+        if os.path.exists(moteur):
+            shutil.copy2('/usr/bin/kastel', '/usr/bin/kastel.precedent')
+            shutil.copy2(moteur, '/usr/bin/kastel.part')
+            os.chmod('/usr/bin/kastel.part', 0o755)
+            os.replace('/usr/bin/kastel.part', '/usr/bin/kastel')
+        subprocess.run(['python3', '-c', 'import kastel.app'], cwd=tmp, check=True, timeout=120,
+                       env={'PATH': '/usr/bin:/bin', 'PYTHONPATH': tmp, 'KASTEL_VAR': '/nonexistent'})
+        shutil.rmtree(dest, ignore_errors=True)
+        os.replace(tmp, dest)
+        precedent = os.path.realpath(os.path.join(APP, 'courant'))
+        lien = os.path.join(APP, 'courant.part')
+        if os.path.lexists(lien):
+            os.unlink(lien)
+        os.symlink(dest, lien)
+        os.replace(lien, os.path.join(APP, 'courant'))
+        subprocess.run(['systemctl', 'restart', 'kastel.service'], check=False)
+        if not sante():
+            os.symlink(precedent, lien)
+            os.replace(lien, os.path.join(APP, 'courant'))
+            if os.path.exists('/usr/bin/kastel.precedent'):
+                os.replace('/usr/bin/kastel.precedent', '/usr/bin/kastel')
+            subprocess.run(['systemctl', 'restart', 'kastel.service'], check=False)
+            raise RuntimeError(f'la version {v} ne démarre pas : retour à {os.path.basename(precedent)}')
+        out.update(etat='termine', precedente=os.path.basename(precedent))
+        os.unlink(fichier)
+    except Exception as e:  # noqa: BLE001 — rendu tel quel dans la page d'administration
+        out['erreur'] = str(e)[:1000]
+    resultat(out)
+    return 0 if out['etat'] == 'termine' else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

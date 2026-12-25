@@ -1,0 +1,15 @@
+[Unit]
+Description=kastel : propriétés OVF (réseau, nom, code d'enrôlement, certificat, accès de maintenance)
+After=vmtoolsd.service systemd-networkd.service
+Wants=vmtoolsd.service
+Before=kastel.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=PYTHONPATH=/opt/kastel/courant
+ExecStart=/usr/bin/python3 -m kastel.premier
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target

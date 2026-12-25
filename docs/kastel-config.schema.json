@@ -1,0 +1,855 @@
+{
+  "$defs": {
+    "Admin": {
+      "additionalProperties": false,
+      "description": "Premier compte administrateur local (TOTP : secrets.totp.<username>, sinon enrôlé par l'assistant).",
+      "properties": {
+        "username": {
+          "default": "kastel-admin",
+          "pattern": "^[a-z][a-z0-9_.-]{2,31}$",
+          "title": "Username",
+          "type": "string"
+        },
+        "password_hash": {
+          "pattern": "^scrypt\\$15\\$8\\$1\\$[A-Za-z0-9+/]{22}==\\$[A-Za-z0-9+/]{43}=$",
+          "title": "Password Hash",
+          "type": "string"
+        }
+      },
+      "required": [
+        "password_hash"
+      ],
+      "title": "Admin",
+      "type": "object"
+    },
+    "Assignment": {
+      "additionalProperties": false,
+      "description": "Affectation d'un SLA. target : chemin « centre/dossier/sous-dossier » (folder), nom du centre de données\n(datacenter), « catégorie/étiquette » (tag) ou nom de la VM (vm). ref : identifiant vCenter (moid ou id\nd'étiquette), utilisé si target ne se résout pas ; écrit par l'export.",
+      "properties": {
+        "sla": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9 _.-]{0,62}$",
+          "title": "Sla",
+          "type": "string"
+        },
+        "vcenter": {
+          "pattern": "^[A-Za-z0-9.:-]{1,253}$",
+          "title": "Vcenter",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "folder",
+            "datacenter",
+            "tag",
+            "vm"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "target": {
+          "pattern": "^[^\\x00-\\x1f]{1,400}$",
+          "title": "Target",
+          "type": "string"
+        },
+        "ref": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9:_.-]{1,200}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ref"
+        }
+      },
+      "required": [
+        "sla",
+        "vcenter",
+        "kind",
+        "target"
+      ],
+      "title": "Assignment",
+      "type": "object"
+    },
+    "EncryptedSecrets": {
+      "additionalProperties": false,
+      "properties": {
+        "kdf": {
+          "const": "scrypt-n15-r8-p1",
+          "default": "scrypt-n15-r8-p1",
+          "title": "Kdf",
+          "type": "string"
+        },
+        "cipher": {
+          "const": "AES-256-GCM",
+          "default": "AES-256-GCM",
+          "title": "Cipher",
+          "type": "string"
+        },
+        "salt": {
+          "maxLength": 24,
+          "minLength": 24,
+          "pattern": "^[A-Za-z0-9+/]+={0,2}$",
+          "title": "Salt",
+          "type": "string"
+        },
+        "nonce": {
+          "maxLength": 16,
+          "minLength": 16,
+          "pattern": "^[A-Za-z0-9+/]+={0,2}$",
+          "title": "Nonce",
+          "type": "string"
+        },
+        "ct": {
+          "maxLength": 2000000,
+          "minLength": 24,
+          "pattern": "^[A-Za-z0-9+/]+={0,2}$",
+          "title": "Ct",
+          "type": "string"
+        }
+      },
+      "required": [
+        "salt",
+        "nonce",
+        "ct"
+      ],
+      "title": "EncryptedSecrets",
+      "type": "object"
+    },
+    "LocalUser": {
+      "additionalProperties": false,
+      "properties": {
+        "username": {
+          "pattern": "^[a-z][a-z0-9_.-]{2,31}$",
+          "title": "Username",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "admin",
+            "operator",
+            "reader"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "password_hash": {
+          "pattern": "^scrypt\\$15\\$8\\$1\\$[A-Za-z0-9+/]{22}==\\$[A-Za-z0-9+/]{43}=$",
+          "title": "Password Hash",
+          "type": "string"
+        },
+        "disabled": {
+          "default": false,
+          "title": "Disabled",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "username",
+        "role",
+        "password_hash"
+      ],
+      "title": "LocalUser",
+      "type": "object"
+    },
+    "Management": {
+      "additionalProperties": false,
+      "description": "Carte 1 de l'appliance (management : vCenter, ESXi, dépôts, interface web).",
+      "properties": {
+        "mode": {
+          "default": "dhcp",
+          "enum": [
+            "dhcp",
+            "static"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "address": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "kastel-ipv4-iface"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Address"
+        },
+        "gateway": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "kastel-ip"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gateway"
+        },
+        "dns": {
+          "items": {
+            "type": "string",
+            "format": "kastel-ip"
+          },
+          "maxItems": 4,
+          "title": "Dns",
+          "type": "array"
+        },
+        "domain": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "pattern": "^[a-z0-9]([a-z0-9-]{0,62}\\.)*[a-z0-9-]{1,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Domain"
+        }
+      },
+      "title": "Management",
+      "type": "object"
+    },
+    "Meta": {
+      "additionalProperties": false,
+      "properties": {
+        "created": {
+          "anyOf": [
+            {
+              "maxLength": 40,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Created"
+        },
+        "source_host": {
+          "anyOf": [
+            {
+              "maxLength": 253,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Host"
+        },
+        "kastel_version": {
+          "anyOf": [
+            {
+              "maxLength": 40,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Kastel Version"
+        },
+        "generator": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Generator"
+        },
+        "comment": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Comment"
+        }
+      },
+      "title": "Meta",
+      "type": "object"
+    },
+    "Network": {
+      "additionalProperties": false,
+      "properties": {
+        "management": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Management"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "test": {
+          "$ref": "#/$defs/TestNic"
+        }
+      },
+      "title": "Network",
+      "type": "object"
+    },
+    "Oidc": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "issuer": {
+          "default": "",
+          "pattern": "^(?:https://[A-Za-z0-9.:-]+(/[A-Za-z0-9._~%/-]*)?)?$",
+          "title": "Issuer",
+          "type": "string"
+        },
+        "client_id": {
+          "default": "kastel",
+          "pattern": "^[A-Za-z0-9._-]{1,64}$",
+          "title": "Client Id",
+          "type": "string"
+        },
+        "groups_claim": {
+          "default": "groups",
+          "pattern": "^[A-Za-z0-9._-]{1,64}$",
+          "title": "Groups Claim",
+          "type": "string"
+        },
+        "username_claim": {
+          "default": "preferred_username",
+          "pattern": "^[A-Za-z0-9._-]{1,64}$",
+          "title": "Username Claim",
+          "type": "string"
+        },
+        "scopes": {
+          "default": "openid profile email",
+          "pattern": "^[a-z0-9_ :.-]{1,200}$",
+          "title": "Scopes",
+          "type": "string"
+        },
+        "roles": {
+          "$ref": "#/$defs/OidcRoles"
+        },
+        "public_url": {
+          "default": "",
+          "pattern": "^(?:https://[A-Za-z0-9.:\\[\\]-]+)?$",
+          "title": "Public Url",
+          "type": "string"
+        }
+      },
+      "title": "Oidc",
+      "type": "object"
+    },
+    "OidcRoles": {
+      "additionalProperties": false,
+      "properties": {
+        "admin": {
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9 _./-]{1,128}$"
+          },
+          "maxItems": 32,
+          "title": "Admin",
+          "type": "array"
+        },
+        "operator": {
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9 _./-]{1,128}$"
+          },
+          "maxItems": 32,
+          "title": "Operator",
+          "type": "array"
+        },
+        "reader": {
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9 _./-]{1,128}$"
+          },
+          "maxItems": 32,
+          "title": "Reader",
+          "type": "array"
+        }
+      },
+      "title": "OidcRoles",
+      "type": "object"
+    },
+    "Options": {
+      "additionalProperties": false,
+      "properties": {
+        "tag_sync": {
+          "default": true,
+          "title": "Tag Sync",
+          "type": "boolean"
+        }
+      },
+      "title": "Options",
+      "type": "object"
+    },
+    "Plugin": {
+      "additionalProperties": false,
+      "description": "Plugin du vSphere Client servi par l'appliance : enregistré dans vCenter (enabled: true) ou retiré.",
+      "properties": {
+        "enabled": {
+          "default": false,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "vcenter": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9.:-]{1,253}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vcenter"
+        },
+        "public_url": {
+          "anyOf": [
+            {
+              "pattern": "^https://[A-Za-z0-9.:\\[\\]-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Public Url"
+        }
+      },
+      "title": "Plugin",
+      "type": "object"
+    },
+    "Repository": {
+      "additionalProperties": false,
+      "description": "Dépôt NFS (kstore ou autre serveur NFS). Phrase de passe : secrets.repository_passphrases.<name> ; absente,\nkastel en génère une à la création (à exporter aussitôt : sans elle, le dépôt est illisible).",
+      "properties": {
+        "name": {
+          "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "server": {
+          "pattern": "^[A-Za-z0-9.:-]{1,253}$",
+          "title": "Server",
+          "type": "string"
+        },
+        "export": {
+          "pattern": "^/[A-Za-z0-9._/-]{0,250}$",
+          "title": "Export",
+          "type": "string"
+        },
+        "options": {
+          "default": "",
+          "pattern": "^[a-z0-9=,._-]{0,200}$",
+          "title": "Options",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "server",
+        "export"
+      ],
+      "title": "Repository",
+      "type": "object"
+    },
+    "Sla": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9 _.-]{0,62}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "repository": {
+          "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+          "title": "Repository",
+          "type": "string"
+        },
+        "frequency_hours": {
+          "default": 24,
+          "maximum": 744,
+          "minimum": 1,
+          "title": "Frequency Hours",
+          "type": "integer"
+        },
+        "retention_points": {
+          "default": 14,
+          "maximum": 10000,
+          "minimum": 1,
+          "title": "Retention Points",
+          "type": "integer"
+        },
+        "retention_days": {
+          "default": 0,
+          "maximum": 3650,
+          "minimum": 0,
+          "title": "Retention Days",
+          "type": "integer"
+        },
+        "window_start": {
+          "anyOf": [
+            {
+              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Window Start"
+        },
+        "verify_every_days": {
+          "default": 1,
+          "maximum": 365,
+          "minimum": 0,
+          "title": "Verify Every Days",
+          "type": "integer"
+        },
+        "test_network": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9 _.()-]{1,80}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Test Network"
+        },
+        "quiesce": {
+          "default": true,
+          "title": "Quiesce",
+          "type": "boolean"
+        },
+        "index_files": {
+          "default": true,
+          "title": "Index Files",
+          "type": "boolean"
+        },
+        "enabled": {
+          "default": true,
+          "title": "Enabled",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "repository"
+      ],
+      "title": "Sla",
+      "type": "object"
+    },
+    "Syslog": {
+      "additionalProperties": false,
+      "properties": {
+        "host": {
+          "pattern": "^[A-Za-z0-9.:-]{1,253}$",
+          "title": "Host",
+          "type": "string"
+        },
+        "port": {
+          "default": 514,
+          "maximum": 65535,
+          "minimum": 1,
+          "title": "Port",
+          "type": "integer"
+        },
+        "protocol": {
+          "default": "udp",
+          "enum": [
+            "udp",
+            "tcp"
+          ],
+          "title": "Protocol",
+          "type": "string"
+        }
+      },
+      "required": [
+        "host"
+      ],
+      "title": "Syslog",
+      "type": "object"
+    },
+    "System": {
+      "additionalProperties": false,
+      "properties": {
+        "hostname": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Hostname"
+        },
+        "timezone": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z]+(?:/[A-Za-z0-9_+-]+){0,2}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Timezone"
+        },
+        "ntp": {
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]([a-z0-9.:-]{0,250})$"
+          },
+          "maxItems": 8,
+          "title": "Ntp",
+          "type": "array"
+        },
+        "syslog": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Syslog"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "System",
+      "type": "object"
+    },
+    "TestNic": {
+      "additionalProperties": false,
+      "description": "Carte 2 de l'appliance, branchée sur le groupe de ports isolé des tests de restaurabilité (jamais d'adresse\nfixe : kastel y prend, le temps d'un test, l'adresse de la passerelle d'origine de la VM testée).",
+      "properties": {
+        "enabled": {
+          "default": true,
+          "title": "Enabled",
+          "type": "boolean"
+        }
+      },
+      "title": "TestNic",
+      "type": "object"
+    },
+    "Vcenter": {
+      "additionalProperties": false,
+      "description": "Mot de passe : secrets.vcenter_passwords.<host>.",
+      "properties": {
+        "host": {
+          "pattern": "^[A-Za-z0-9.:-]{1,253}$",
+          "title": "Host",
+          "type": "string"
+        },
+        "username": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Username",
+          "type": "string"
+        },
+        "thumbprint": {
+          "pattern": "^([0-9A-Fa-f]{2}:){31}[0-9A-Fa-f]{2}$",
+          "title": "Thumbprint",
+          "type": "string"
+        },
+        "scope": {
+          "items": {
+            "type": "string",
+            "pattern": "^[^/\\x00-\\x1f]{1,80}$"
+          },
+          "maxItems": 100,
+          "title": "Scope",
+          "type": "array"
+        }
+      },
+      "required": [
+        "host",
+        "username",
+        "thumbprint"
+      ],
+      "title": "Vcenter",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Fichier de configuration kastel (version 1). Règles de champ : motifs et « format » kastel-* ; règles de cohérence (doublons, références entre sections) : server/kastel/configfile.py.",
+  "properties": {
+    "format": {
+      "const": "kastel-config",
+      "title": "Format",
+      "type": "string"
+    },
+    "version": {
+      "const": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "meta": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Meta"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "system": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/System"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "network": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Network"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "admin": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Admin"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "users": {
+      "items": {
+        "$ref": "#/$defs/LocalUser"
+      },
+      "maxItems": 200,
+      "title": "Users",
+      "type": "array"
+    },
+    "oidc": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Oidc"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "vcenters": {
+      "items": {
+        "$ref": "#/$defs/Vcenter"
+      },
+      "maxItems": 32,
+      "title": "Vcenters",
+      "type": "array"
+    },
+    "repositories": {
+      "items": {
+        "$ref": "#/$defs/Repository"
+      },
+      "maxItems": 64,
+      "title": "Repositories",
+      "type": "array"
+    },
+    "slas": {
+      "items": {
+        "$ref": "#/$defs/Sla"
+      },
+      "maxItems": 500,
+      "title": "Slas",
+      "type": "array"
+    },
+    "assignments": {
+      "items": {
+        "$ref": "#/$defs/Assignment"
+      },
+      "maxItems": 10000,
+      "title": "Assignments",
+      "type": "array"
+    },
+    "plugin": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Plugin"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "options": {
+      "$ref": "#/$defs/Options"
+    },
+    "secrets": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/EncryptedSecrets"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "format",
+    "version"
+  ],
+  "title": "kastel-config",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gregoryrochevirt/kastel/blob/main/docs/kastel-config.schema.json"
+}

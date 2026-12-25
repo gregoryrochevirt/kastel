@@ -1,0 +1,8 @@
+.local/
+__pycache__/
+*.pyc
+engine/target/
+plugin/node_modules/
+plugin/.angular/
+dist/
+/server/kastel/static/plugin/

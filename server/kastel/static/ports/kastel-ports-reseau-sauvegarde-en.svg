@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="k k-ports-reseau-sauvegarde" width="1240" height="640" viewBox="0 0 1240 640" role="img" aria-label="Repository on a dedicated backup network"><style>svg.k { --fond: #1c2a33; --cadre: #22333d; --cadre-bord: #4c6170; --boite: #2b3a45; --boite-bord: #7d8f9b; --chassis: #33444f; --chassis-bord: #93a4af; --baie: #1e2b33; --baie-bord: #6f808b; --face: #3d505c; --titre: #eef1f3; --texte: #d3dce1; --sous: #b3c0c8; --lien: #8a9aa5; --cable: #5f7280; --cable-int: #2a3740; --on: #49afd9; --ok: #6cbf3b; --ko: #f35e44; --warn: #e8922f; --violet: #b39cf0; --rose: #f476c4; --bloc1: #49afd9; --bloc2: #6cbf3b; --bloc3: #b39cf0; --bloc4: #e8922f; --bulle: #263a2a; --bulle-bord: #6cbf3b; --zone: #1f303a; --puce: #0e1a20; --ombre: rgba(0,0,0,.35); }
+@media (prefers-color-scheme: light) { svg.k { --fond: #f5f7f9; --cadre: #ffffff; --cadre-bord: #9fb0bb; --boite: #ffffff; --boite-bord: #6f8592; --chassis: #e3e9ed; --chassis-bord: #5d717e; --baie: #ffffff; --baie-bord: #7b8f9b; --face: #cfd8de; --titre: #0f1d25; --texte: #22343f; --sous: #3c505c; --lien: #5d717e; --cable: #4f6573; --cable-int: #d8e0e5; --on: #0072a3; --ok: #2e7d0b; --ko: #c92100; --warn: #b25e00; --violet: #6c4fc4; --rose: #b8298a; --bloc1: #0079b8; --bloc2: #3c8500; --bloc3: #7a5dd1; --bloc4: #c26b00; --bulle: #eaf6e1; --bulle-bord: #2e7d0b; --zone: #eef3f6; --puce: #ffffff; --ombre: rgba(0,0,0,.12); } }
+:root[data-theme="dark"] svg.k { --fond: #1c2a33; --cadre: #22333d; --cadre-bord: #4c6170; --boite: #2b3a45; --boite-bord: #7d8f9b; --chassis: #33444f; --chassis-bord: #93a4af; --baie: #1e2b33; --baie-bord: #6f808b; --face: #3d505c; --titre: #eef1f3; --texte: #d3dce1; --sous: #b3c0c8; --lien: #8a9aa5; --cable: #5f7280; --cable-int: #2a3740; --on: #49afd9; --ok: #6cbf3b; --ko: #f35e44; --warn: #e8922f; --violet: #b39cf0; --rose: #f476c4; --bloc1: #49afd9; --bloc2: #6cbf3b; --bloc3: #b39cf0; --bloc4: #e8922f; --bulle: #263a2a; --bulle-bord: #6cbf3b; --zone: #1f303a; --puce: #0e1a20; --ombre: rgba(0,0,0,.35); }
+:root[data-theme="light"] svg.k { --fond: #f5f7f9; --cadre: #ffffff; --cadre-bord: #9fb0bb; --boite: #ffffff; --boite-bord: #6f8592; --chassis: #e3e9ed; --chassis-bord: #5d717e; --baie: #ffffff; --baie-bord: #7b8f9b; --face: #cfd8de; --titre: #0f1d25; --texte: #22343f; --sous: #3c505c; --lien: #5d717e; --cable: #4f6573; --cable-int: #d8e0e5; --on: #0072a3; --ok: #2e7d0b; --ko: #c92100; --warn: #b25e00; --violet: #6c4fc4; --rose: #b8298a; --bloc1: #0079b8; --bloc2: #3c8500; --bloc3: #7a5dd1; --bloc4: #c26b00; --bulle: #eaf6e1; --bulle-bord: #2e7d0b; --zone: #eef3f6; --puce: #ffffff; --ombre: rgba(0,0,0,.12); }
+
+svg.k { font-family: 'Metropolis', 'Inter', 'Segoe UI', Roboto, system-ui, sans-serif; }
+.k .fond { fill: var(--fond); }
+.k .cadre { fill: var(--cadre); stroke: var(--cadre-bord); stroke-width: 1.25; }
+.k .cadre-t { fill: var(--on); font-size: 13px; font-weight: 600; letter-spacing: .6px; text-transform: uppercase; }
+.k .boite { fill: var(--boite); stroke: var(--boite-bord); stroke-width: 1.2; }
+.k .boite.on { stroke: var(--on); stroke-width: 1.6; }
+.k .boite.ok { stroke: var(--ok); stroke-width: 1.6; }
+.k .boite.violet { stroke: var(--violet); stroke-width: 1.6; }
+.k .boite.warn { stroke: var(--warn); stroke-width: 1.6; }
+.k .chassis { fill: var(--chassis); stroke: var(--chassis-bord); stroke-width: 1.2; }
+.k .face { fill: var(--face); }
+.k .baie { fill: var(--baie); stroke: var(--baie-bord); stroke-width: 1; }
+.k .led-ok { fill: var(--ok); } .k .led-on { fill: var(--on); } .k .led-warn { fill: var(--warn); }
+.k .grille { stroke: var(--baie-bord); stroke-width: 1; }
+.k .zone { fill: var(--zone); stroke: var(--cadre-bord); stroke-width: 1; stroke-dasharray: 5 4; }
+.k .bulle { fill: var(--bulle); stroke: var(--bulle-bord); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.k .titre { fill: var(--titre); font-size: 15px; font-weight: 600; }
+.k .nom { fill: var(--titre); font-size: 13.5px; font-weight: 600; }
+.k .txt { fill: var(--texte); font-size: 13px; }
+.k .sous { fill: var(--sous); font-size: 12px; }
+.k .mono { fill: var(--texte); font-size: 12px; font-family: 'Roboto Mono', 'DejaVu Sans Mono', Consolas, monospace; }
+.k .val { fill: var(--on); font-size: 12.5px; font-weight: 600; }
+.k .val.ok { fill: var(--ok); }
+.k .num { fill: var(--puce); font-size: 13px; font-weight: 700; }
+.k .pastille { fill: var(--on); }
+.k .pastille.ok { fill: var(--ok); } .k .pastille.violet { fill: var(--violet); } .k .pastille.warn { fill: var(--warn); }
+.k .cable { fill: none; stroke: var(--cable); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.k .cable-int { fill: none; stroke: var(--cable-int); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.k .cable.on { stroke: var(--on); } .k .cable.ok { stroke: var(--ok); } .k .cable.violet { stroke: var(--violet); }
+.k .cable.rose { stroke: var(--rose); } .k .cable.warn { stroke: var(--warn); }
+.k .fiche { fill: var(--chassis-bord); }
+.k .l { fill: none; stroke: var(--lien); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.k .l.on { stroke: var(--on); stroke-width: 2; } .k .l.ok { stroke: var(--ok); stroke-width: 2; }
+.k .l.violet { stroke: var(--violet); stroke-width: 2; } .k .l.warn { stroke: var(--warn); stroke-width: 2; }
+.k .l.tir { stroke-dasharray: 6 5; }
+.k .fl { fill: var(--lien); } .k .fl.on { fill: var(--on); } .k .fl.ok { fill: var(--ok); }
+.k .fl.violet { fill: var(--violet); } .k .fl.warn { fill: var(--warn); }
+.k .coupe { stroke: var(--ko); stroke-width: 3; stroke-linecap: round; }
+.k .ko-t { fill: var(--ko); font-size: 12.5px; font-weight: 600; }
+.k .bloc1 { fill: var(--bloc1); } .k .bloc2 { fill: var(--bloc2); } .k .bloc3 { fill: var(--bloc3); }
+.k .bloc4 { fill: var(--bloc4); } .k .bloc0 { fill: none; stroke: var(--baie-bord); stroke-dasharray: 2 2; }
+.k .et { paint-order: stroke; stroke: var(--fond); stroke-width: 6px; stroke-linejoin: round; }
+
+.k .tcp { fill: none; stroke: var(--on); stroke-width: 2.2; }
+.k .udp { fill: none; stroke: var(--warn); stroke-width: 2.2; stroke-dasharray: 8 5; }
+.k .icmp { fill: none; stroke: var(--violet); stroke-width: 2.4; stroke-dasharray: 2 5; stroke-linecap: round; }
+.k .fl.tcp { fill: var(--on); stroke: none; } .k .fl.udp { fill: var(--warn); stroke: none; }
+.k .fl.icmp { fill: var(--violet); stroke: none; }
+.k .pf { fill: var(--ko); fill-opacity: .14; stroke: var(--ko); stroke-width: 1.6; }
+.k .pf-t { fill: var(--ko); font-size: 13px; font-weight: 700; }
+.k .et-p { fill: var(--titre); font-size: 12.5px; font-weight: 600; paint-order: stroke; stroke: var(--fond);
+           stroke-width: 5px; stroke-linejoin: round; }
+.k .et-s { fill: var(--sous); font-size: 12px; paint-order: stroke; stroke: var(--fond); stroke-width: 5px;
+           stroke-linejoin: round; }
+</style><rect class="fond" x="0" y="0" width="1240" height="640"/><text class="titre" x="30" y="40" text-anchor="start">Repository on a dedicated backup network</text><rect class="zone" x="20" y="60" width="760" height="440" rx="6"/><text class="cadre-t" x="36" y="84" text-anchor="start">Management network</text><rect class="zone" x="940" y="60" width="280" height="440" rx="6"/><text class="cadre-t" x="956" y="84" text-anchor="start">Backup network</text><rect class="boite" x="40" y="110" width="200" height="80" rx="5"/><text class="nom" x="54" y="134" text-anchor="start">Administrators</text><text class="sous" x="54" y="154" text-anchor="start">browser, vSphere Client</text><rect class="boite" x="40" y="250" width="200" height="90" rx="5"/><text class="nom" x="54" y="274" text-anchor="start">vCenter</text><text class="sous" x="54" y="294" text-anchor="start">vSphere API, plugin</text><rect class="boite" x="40" y="390" width="200" height="90" rx="5"/><text class="nom" x="54" y="414" text-anchor="start">ESXi hosts</text><text class="sous" x="54" y="434" text-anchor="start">protected VMs</text><rect class="boite on" x="440" y="220" width="240" height="150" rx="5"/><text class="nom" x="454" y="244" text-anchor="start">kastel appliance</text><text class="sous" x="454" y="264" text-anchor="start">NIC 1: management</text><text class="sous" x="454" y="281" text-anchor="start">listening: 443/TCP</text><text class="sous" x="454" y="298" text-anchor="start">22/TCP if an SSH key is given</text><rect class="boite" x="800" y="230" width="130" height="70" rx="5"/><text class="nom" x="814" y="254" text-anchor="start">Router</text><text class="sous" x="814" y="274" text-anchor="start">ACL: 2049/TCP</text><text class="sous" x="865" y="320" text-anchor="middle">from kastel only</text><rect class="boite" x="960" y="220" width="240" height="90" rx="5"/><text class="nom" x="974" y="244" text-anchor="start">kstore repository</text><text class="sous" x="974" y="264" text-anchor="start">NFS 4.2, ZFS</text><rect class="boite" x="440" y="410" width="240" height="80" rx="5"/><text class="nom" x="454" y="434" text-anchor="start">Infrastructure services</text><text class="sous" x="454" y="454" text-anchor="start">DNS, NTP, syslog, OIDC</text><path class="l tcp" d="M240,150 L360,150 L360,245 L440,245"/><polygon class="fl tcp" points="440,245 429,239 429,251"/><text class="et-p" x="252" y="142" text-anchor="start">443/TCP · 22/TCP</text><text class="et-s" x="252" y="164" text-anchor="start">web UI, API</text><path class="l tcp" d="M240,280 L440,280"/><polygon class="fl tcp" points="440,280 429,274 429,286"/><text class="et-p" x="252" y="272" text-anchor="start">443/TCP</text><text class="et-s" x="252" y="294" text-anchor="start">plugin (manifest)</text><path class="l tcp" d="M440,320 L240,320"/><polygon class="fl tcp" points="240,320 251,314 251,326"/><text class="et-p" x="428" y="342" text-anchor="end">443/TCP</text><text class="et-s" x="428" y="364" text-anchor="end">vSphere API</text><path class="l tcp" d="M470,370 L470,395 L320,395 L320,440 L240,440"/><polygon class="fl tcp" points="240,440 251,434 251,446"/><text class="et-p" x="252" y="466" text-anchor="start">443/TCP</text><text class="et-s" x="252" y="488" text-anchor="start">NFC, guest files</text><path class="l tcp" d="M680,255 L800,255"/><polygon class="fl tcp" points="800,255 789,249 789,261"/><text class="et-p" x="690" y="247" text-anchor="start">2049/TCP</text><text class="et-s" x="690" y="269" text-anchor="start">NFS 4</text><path class="l tcp" d="M930,255 L960,255"/><polygon class="fl tcp" points="960,255 949,249 949,261"/><text class="et-p" x="945" y="247" text-anchor="start"></text><path class="l udp" d="M600,370 L600,410"/><polygon class="fl udp" points="600,410 594,399 606,399"/><text class="et-p" x="590" y="394" text-anchor="end">53, 123, 514/UDP</text><path class="l tcp" d="M650,370 L650,410"/><polygon class="fl tcp" points="650,410 644,399 656,399"/><text class="et-p" x="662" y="394" text-anchor="start">443, 53/TCP</text><rect class="boite" x="40" y="512" width="300" height="128" rx="5"/><text class="nom" x="54" y="536" text-anchor="start">Legend</text><line class="l legende tcp" x1="54" y1="554" x2="94" y2="554"/><text class="txt" x="104" y="558" text-anchor="start">TCP (solid)</text><line class="l legende udp" x1="54" y1="574" x2="94" y2="574"/><text class="txt" x="104" y="578" text-anchor="start">UDP (dashed)</text><line class="l legende icmp" x1="54" y1="594" x2="94" y2="594"/><text class="txt" x="104" y="598" text-anchor="start">ICMP (dotted)</text><text class="sous" x="54" y="624" text-anchor="start">arrow: client → server</text></svg>

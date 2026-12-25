@@ -1,0 +1,321 @@
+ACL POSIX : version inconnue	POSIX ACL: unknown version
+ACL POSIX : étiquette {} inconnue	POSIX ACL: unknown tag {}
+API REST {} : {} {}	REST API {}: {} {}
+ERREUR : {}	ERROR: {}
+GUID du vCenter absent	vCenter GUID missing
+OIDC activé : issuer requis	OIDC enabled: issuer required
+OIDC non configuré	OIDC not configured
+OVF refusé : {}	OVF rejected: {}
+SLA inconnu	unknown SLA
+SLA {} : dépôt {} inconnu	SLA {}: unknown repository {}
+SLA {} affecté à {} {}	SLA {} assigned to {} {}
+TOTP de {} invalide	invalid TOTP for {}
+URL publique : https://nom[:port]	public URL: https://name[:port]
+UUID de l'appliance illisible (/sys/class/dmi/id/product_uuid)	appliance UUID unreadable (/sys/class/dmi/id/product_uuid)
+VM attendue	VM expected
+VM cible attendue	target VM expected
+VM cible inconnue	unknown target VM
+VM d'origine absente de ce vCenter : choisir une VM cible	source VM not in this vCenter: choose a target VM
+VM d'origine présente : cartes réseau de la VM restaurée déconnectées au démarrage	source VM present: network adapters of the restored VM disconnected at power-on
+VM de l'appliance introuvable dans vCenter (UUID BIOS)	appliance VM not found in vCenter (BIOS UUID)
+VM de test démarrée après {} s de restauration	test VM powered on after {} s of restore
+VM de test non supprimée : {}	test VM not deleted: {}
+VM de test {} arrêtée et supprimée	test VM {} powered off and deleted
+VM inconnue	unknown VM
+VM inconnue de kastel (hors périmètre ou inventaire à actualiser)	VM unknown to kastel (out of scope or inventory to refresh)
+VM inconnue de kastel (inventaire)	VM unknown to kastel (inventory)
+VM sans SLA : affecter un SLA d'abord	VM without SLA: assign an SLA first
+VM {} ({}) sur {}, SLA {}, dépôt {}	VM {} ({}) on {}, SLA {}, repository {}
+VM {} introuvable dans vCenter	VM {} not found in vCenter
+VMware Tools en marche (battement vert) après {} s	VMware Tools running (green heartbeat) after {} s
+VMware Tools ne rapporte aucune adresse IP : réseau de l'invité non démarré	VMware Tools reports no IP address: guest network not started
+VMware Tools ne répond pas après 15 min (démarrage de l'OS à vérifier)	VMware Tools not responding after 15 min (check the OS boot)
+VMware Tools ne tourne pas dans {}	VMware Tools not running in {}
+activation du CBT	enabling CBT
+adresse IP attendue	IP address expected
+adresse IPv4 avec préfixe attendue (ex. 192.0.2.30/24)	IPv4 address with prefix expected (e.g. 192.0.2.30/24)
+adresse de l'appliance invalide	invalid appliance address
+adresse de test {} refusée : {}	test address {} refused: {}
+adresse invalide	invalid address
+affectation : vm, folder ou tag	assignment: vm, folder or tag
+affectation de {} : SLA {} inconnu	assignment of {}: unknown SLA {}
+affectation de {} : vCenter {} inconnu	assignment of {}: unknown vCenter {}
+affectation de {} en double	duplicate assignment of {}
+alloués	allocated
+archive illisible : {}	unreadable archive: {}
+archive incomplète (SHA256SUMS ou kastel/VERSION absent)	incomplete archive (SHA256SUMS or kastel/VERSION missing)
+arrêt de la VM de test	powering off the test VM
+arrêt de la VM de test orpheline	powering off the orphan test VM
+aucun SLA affecté à la VM	no SLA assigned to the VM
+aucun groupe de volumes dans les métadonnées	no volume group in the metadata
+aucun groupe donnant accès à kastel ({})	no group granting access to kastel ({})
+aucun vCenter enregistré	no vCenter registered
+aucun vCenter enregistré dans kastel	no vCenter registered in kastel
+avertissement OVF : {}	OVF warning: {}
+bail NFC : délai d'initialisation dépassé	NFC lease: initialisation timed out
+bail NFC : {}	NFC lease: {}
+carte de test {} : {} (passerelle d'origine de la VM)	test adapter {}: {} (VM's original gateway)
+ce fichier contient des secrets chiffrés : phrase de passe requise	this file contains encrypted secrets: passphrase required
+centre de données {} invalide	invalid datacenter {}
+centre(s) de données inconnu(s) : {}	unknown datacenter(s): {}
+certificat de {} différent de l'empreinte épinglée : connexion refusée	certificate of {} differs from the pinned fingerprint: connection refused
+certificat de {} inattendu ({}, épinglé {}) : connexion refusée	unexpected certificate from {} ({}, pinned {}): connection refused
+chemin hors du volume	path outside the volume
+chemin interdit dans l'archive : {}	forbidden path in the archive: {}
+clone-ticket refusé par vCenter ({}) : {}	clone ticket refused by vCenter ({}): {}
+clé en double : {}	duplicate key: {}
+clé en double : {} (ligne {})	duplicate key: {} (line {})
+clé locale {} invalide	invalid local key {}
+code TOTP invalide	invalid TOTP code
+code TOTP requis pour une opération destructive	TOTP code required for a destructive operation
+code d'enrôlement invalide (affiché sur la console de la VM)	invalid enrolment code (shown on the VM console)
+commande invitée {} : délai dépassé	guest command {}: timed out
+compte existant	account already exists
+compte local supprimé ou désactivé	local account deleted or disabled
+compte {} : TOTP absent, compte désactivé jusqu'à l'enrôlement	account {}: no TOTP, account disabled until enrolment
+compte {} créé ({})	account {} created ({})
+compte {} modifié	account {} modified
+compte {} à la fois dans admin et users	account {} in both admin and users
+contrôleur SCSI de lecture	read SCSI controller
+contrôleur SCSI de lecture absent	read SCSI controller missing
+datastore {} absent de l'hôte {}	datastore {} not on host {}
+datastore {} absent de {}	datastore {} not on {}
+dernier compte administrateur	last administrator account
+descripteur OVF du point illisible	point OVF descriptor unreadable
+destination : chemin absolu Linux (/…) ou Windows (C:\…)	destination: absolute Linux (/…) or Windows (C:\…) path
+disque du descripteur sans correspondance dans le point : {}	descriptor disk with no match in the point: {}
+disque rattaché introuvable dans la configuration de l'appliance	attached disk not found in the appliance configuration
+document YAML/JSON (dictionnaire) attendu	YAML/JSON document (mapping) expected
+dossier introuvable	folder not found
+dossier sans VM (dossier d'hôtes, de réseaux ou de datastores)	folder without VMs (host, network or datastore folder)
+droit insuffisant (requis : {})	insufficient right (required: {})
+droit kastel insuffisant (requis : {})	insufficient kastel right (required: {})
+début de fenêtre : HH:MM	window start: HH:MM
+démarrage de la VM restaurée	powering on the restored VM
+dépôt cible inconnu	unknown target repository
+dépôt inconnu	unknown repository
+dépôt {} : options {}	repository {}: options {}
+dépôt {} : serveur ou export différent de l'existant (renommer le dépôt)	repository {}: server or export differs from the existing one (rename the repository)
+dépôt {} {}	repository {} {}
+détachement de {}	detaching {}
+détachement impossible : {}	detach failed: {}
+emplacement d'origine inconnu pour ce volume : indiquer le dossier de destination	original location unknown for this volume: enter the destination folder
+empreinte de {} incorrecte	wrong checksum for {}
+enrôlement déjà terminé	enrolment already completed
+envoi vers l'invité refusé ({})	upload to the guest refused ({})
+erreur dans l'invité : {}	error in the guest: {}
+extraction dans l'invité en échec (code {})	extraction in the guest failed (code {})
+fichier de configuration kastel non reconnu (format: kastel-config attendu)	kastel configuration file not recognised (format: kastel-config expected)
+fichier illisible (ni YAML, ni JSON, ni base64)	unreadable file (neither YAML, JSON nor base64)
+fichier illisible : {}	unreadable file: {}
+fichier introuvable	file not found
+fichier trop gros	file too large
+fichier trop gros (4 Mio au plus)	file too large (4 MiB at most)
+fichiers restaurés dans {} sous {} (mode {})	files restored in {} under {} (mode {})
+format zip ou tar	zip or tar format
+fournisseur OIDC injoignable : {} (les comptes locaux restent disponibles)	OIDC provider unreachable: {} (local accounts remain available)
+fuseau : {}	time zone: {}
+groupe {} invalide	invalid group {}
+hôte {} introuvable	host {} not found
+hôte {} introuvable ou non visible	host {} not found or not visible
+hôte {} non connecté	host {} not connected
+id_token refusé : {}	id_token rejected: {}
+identifiant d'objet vSphere invalide	invalid vSphere object identifier
+identifiants de l'invité absents (session relancée après un redémarrage : la refaire)	guest credentials missing (session resumed after a restart: run it again)
+identifiants de l'invité refusés	guest credentials refused
+identifiants ou code TOTP invalides	invalid credentials or TOTP code
+identifiants refusés par {}	credentials refused by {}
+impossible de supprimer son propre compte	cannot delete your own account
+index des fichiers du point…	indexing the point's files…
+index des fichiers impossible : {}	file indexing failed: {}
+interface absente	interface missing
+interface du plugin non construite	plug-in interface not built
+jeton CSRF absent ou invalide	CSRF token missing or invalid
+jeton invalide ou expiré	invalid or expired token
+jeton {}	token {}
+l'appliance n'a pas de seconde carte (réseau de test isolé)	the appliance has no second adapter (isolated test network)
+la VM a des snapshots existants : en v0.1 kastel lit les disques sans VDDK et exige une VM sans snapshot (supprimer ou consolider les snapshots)	the VM has existing snapshots: in v0.1 kastel reads disks without VDDK and requires a VM without snapshots (delete or consolidate the snapshots)
+le dossier exporté n'est ni vide ni un dépôt kastel	the exported folder is neither empty nor a kastel repository
+le dépôt {} existe déjà	repository {} already exists
+le groupe de ports distribué {} a des uplinks actifs ou de secours : test refusé (réseau non isolé)	distributed port group {} has active or standby uplinks: test refused (network not isolated)
+le groupe de ports {} a un uplink : test refusé (réseau non isolé)	port group {} has an uplink: test refused (network not isolated)
+lecture depuis l'invité refusée ({})	read from the guest refused ({})
+lien expiré	link expired
+liste des fichiers différente de SHA256SUMS	file list differs from SHA256SUMS
+mode : garder, ecraser ou ignorer	mode: garder (keep), ecraser (overwrite) or ignorer (skip)
+mode dhcp : ni address ni gateway	dhcp mode: neither address nor gateway
+mode static : address requise	static mode: address required
+montage de {} impossible : {}	mounting {} failed: {}
+montage du point : délai dépassé	point mount: timed out
+montage du point refusé par le moteur : {}	point mount refused by the engine: {}
+mot de passe du vCenter {} absent	password of vCenter {} missing
+mot de passe du vCenter {} invalide	password of vCenter {} invalid
+moteur : délai dépassé ({})	engine: timed out ({})
+motif de recherche vide	empty search pattern
+métadonnées LVM : « {} » sans valeur	LVM metadata: "{}" without value
+métadonnées LVM illisibles près de « {} »	LVM metadata unreadable near "{}"
+nettoyage du dépôt {} : {}	repository {} clean-up: {}
+nom : lettres, chiffres, espace, . _ - (63 caractères)	name: letters, digits, space, . _ - (63 characters)
+nom : minuscules, chiffres, tirets (63 caractères)	name: lowercase, digits, hyphens (63 characters)
+nom attendu : kastel-<version>.kastel	expected name: kastel-<version>.kastel
+nom d'hôte : {}	host name: {}
+nom de VM invalide (80 caractères : lettres, chiffres, espace . _ - ( ))	invalid VM name (80 characters: letters, digits, space . _ - ( ))
+non authentifié	not authenticated
+objet d'un autre vCenter que celui de la session	object from a vCenter other than the session's
+objet {} introuvable dans vCenter	object {} not found in vCenter
+options de montage invalides	invalid mount options
+phrase de passe : 12 caractères minimum	passphrase: 12 characters minimum
+phrase de passe du dépôt {} : 12 caractères minimum	passphrase of repository {}: 12 characters minimum
+phrase de passe du dépôt {} absente	passphrase of repository {} missing
+phrase de passe incorrecte ou secrets altérés	wrong passphrase or tampered secrets
+ping de {} : réponse en {} ms	ping of {}: reply in {} ms
+ping de {} sans réponse sur le réseau isolé	ping of {} without reply on the isolated network
+place insuffisante sur {}	not enough space on {}
+plugin : vCenter {} inconnu	plug-in: unknown vCenter {}
+plugin : vcenter requis pour l'enregistrement	plug-in: vcenter required for registration
+plugin enregistré dans {}	plug-in registered in {}
+plugin retiré de vCenter	plug-in removed from vCenter
+plus de groupe d'accès	no access group left
+plus de place sur le contrôleur de lecture de l'appliance	no room left on the appliance's read controller
+plusieurs VM nommées {}	several VMs named {}
+point inconnu	unknown point
+point inconnu ou supprimé	unknown or deleted point
+point {} enregistré dans le dépôt ({})	point {} saved in the repository ({})
+port invalide	invalid port
+privilèges vCenter manquants sur {} : {}	missing vCenter privileges on {}: {}
+rattachement de {}	attaching {}
+restauration de {} (point {}) vers « {} » sur {} / {}, réseau {}	restoring {} (point {}) to "{}" on {} / {}, network {}
+ré-authentification OIDC requise (opération destructive)	OIDC re-authentication required (destructive operation)
+référence d'objet invalide	invalid object reference
+réglages de la VM restaurée	restored VM settings
+réseau de management : {}	management network: {}
+réseau de test invalide	invalid test network
+réseau « {} » absent de l'hôte {}	network "{}" not on host {}
+rétention : point {} retiré	retention: point {} removed
+secret du client OIDC absent (Administration › Accès)	OIDC client secret missing (Administration › Access)
+secrets : {}	secrets: {}
+serveur NTP {} invalide	invalid NTP server {}
+serveur ou export NFS invalide	invalid NFS server or export
+service redémarré pendant la session	service restarted during the session
+session REST refusée ({})	REST session refused ({})
+session annulée	session cancelled
+session de navigation inconnue ou fermée	unknown or closed browsing session
+session inconnue	unknown session
+session vSphere Client absente	vSphere Client session missing
+sessions en cours : mise à jour refusée (le service redémarre)	sessions running: update refused (the service restarts)
+snapshot	snapshot
+snapshot avec quiescence refusé ({}) : nouvel essai sans quiescence (cohérence brute)	quiesced snapshot refused ({}): retrying without quiescing (crash consistency)
+snapshot d'activation du CBT	CBT enabling snapshot
+snapshot non supprimé : {}	snapshot not deleted: {}
+snapshot résiduel {} supprimé	leftover snapshot {} deleted
+snapshot supprimé	snapshot deleted
+snapshot supprimé (fin en erreur)	snapshot deleted (ended in error)
+snapshot {}{} créé (cohérence {})	snapshot {}{} created ({} consistency)
+state OIDC invalide ou expiré	invalid or expired OIDC state
+suivi des blocs modifiés (CBT) activé	changed block tracking (CBT) enabled
+suppression de la VM de test	deleting the test VM
+suppression de la VM de test orpheline	deleting the orphan test VM
+suppression du snapshot	deleting the snapshot
+suppression du snapshot d'activation	deleting the enabling snapshot
+suppression refusée : {} n'est pas une VM de test kastel	deletion refused: {} is not a kastel test VM
+synchronisation des étiquettes {}	tag synchronisation {}
+trop d'échecs : réessayer dans 5 minutes	too many failures: try again in 5 minutes
+type de fichier interdit dans l'archive : {}	forbidden file type in the archive: {}
+type de session inconnu : {}	unknown session type: {}
+un SLA de ce nom existe	an SLA with this name exists
+un SLA s'affecte à un dossier de VM	an SLA is assigned to a VM folder
+un SLA s'affecte à une VM, un dossier de VM ou un centre de données	an SLA is assigned to a VM, a VM folder or a datacenter
+une VM « {} » existe déjà	a VM "{}" already exists
+vCenter déjà enregistré	vCenter already registered
+vCenter inconnu	unknown vCenter
+vCenter {} : centre(s) de données inconnu(s) : {}	vCenter {}: unknown datacenter(s): {}
+vCenter {} : mot de passe absent des secrets	vCenter {}: password missing from the secrets
+vCenter {} : {}	vCenter {}: {}
+vCenter {} ajouté	vCenter {} added
+vCenter {} injoignable : {}	vCenter {} unreachable: {}
+vCenter {} mis à jour	vCenter {} updated
+vCenter {} non enregistré dans kastel	vCenter {} not registered in kastel
+version du contenu ({}) différente du nom du fichier	content version ({}) differs from the file name
+version {} du format non prise en charge (1 attendu)	format version {} not supported (1 expected)
+volume logique {} : segment « {} » non pris en charge en v0.1	logical volume {}: segment "{}" not supported in v0.1
+volume logique {} : volume physique {} absent du point	logical volume {}: physical volume {} missing from the point
+volume non navigable	volume not browsable
+volume physique LVM sans métadonnées lisibles	LVM physical volume without readable metadata
+volume {} ({}) indexé	volume {} ({}) indexed
+volume {} ({}) non indexé{}	volume {} ({}) not indexed{}
+{} (déjà appliqué : {})	{} (already applied: {})
+{} : CBT invalide depuis le point parent ({}) : lecture complète	{}: CBT invalid since the parent point ({}): full read
+{} : UUID de disque absent	{}: disk UUID missing
+{} : disque indépendant ({}), non sauvegardé	{}: independent disk ({}), not backed up
+{} : délai dépassé	{}: timed out
+{} : entier attendu	{}: integer expected
+{} : entre {} et {}	{}: between {} and {}
+{} : le datastore {} n'est pas visible de l'hôte de l'appliance ({}) ; déployer l'appliance sur un hôte qui le voit	{}: datastore {} is not visible from the appliance host ({}); deploy the appliance on a host that sees it
+{} : lus {} Mio, nouveaux blocs {}, repris {}, nuls {}, stockés {} Mio en {} s	{}: read {} MiB, new blocks {}, reused {}, zero {}, stored {} MiB in {} s
+{} : type de disque non pris en charge ({} ; RDM et disques indépendants exclus)	{}: disk type not supported ({}; RDM and independent disks excluded)
+{} : un disque de même UUID est déjà rattaché à l'appliance ({})	{}: a disk with the same UUID is already attached to the appliance ({})
+{} : zones allouées illisibles ({})	{}: allocated areas unreadable ({})
+{} : {} Gio, {} Mio {}	{}: {} GiB, {} MiB {}
+{} démarrée	{} powered on
+{} détaché de l'appliance	{} detached from the appliance
+{} entrées indexées	{} entries indexed
+{} envoyé ({} Mio en flux VMDK, {} s)	{} uploaded ({} MiB as stream VMDK, {} s)
+{} fichiers ({} Kio) envoyés dans {} par VMware Tools	{} files ({} KiB) sent to {} through VMware Tools
+{} fichiers ({} Kio, {} ACL NTFS) envoyés dans {} par VMware Tools	{} files ({} KiB, {} NTFS ACLs) sent to {} through VMware Tools
+{} injoignable : {}	{} unreachable: {}
+{} n'a aucun privilège kastel (Kastel.View, Kastel.Operate ou Kastel.Admin)	{} has no kastel privilege (Kastel.View, Kastel.Operate or Kastel.Admin)
+{} rattaché mais non vu par Linux ({})	{} attached but not seen by Linux ({})
+{} rattaché à l'appliance en lecture ({})	{} attached to the appliance for reading ({})
+{} {} en double	duplicate {} {}
+{} {} introuvable dans le vCenter {}	{} {} not found in vCenter {}
+{}:{} injoignable : {}	{}:{} unreachable: {}
+{}:{} ne présente pas le certificat de cette appliance ({})	{}:{} does not present this appliance's certificate ({})
+échange de code refusé par le fournisseur OIDC (HTTP {})	code exchange refused by the OIDC provider (HTTP {})
+émetteur : URL https attendue	issuer: https URL expected
+étiquette LVM d'un type inconnu	LVM label of an unknown type
+étiquette {} ambiguë : préciser « catégorie/étiquette »	ambiguous tag {}: specify "category/tag"
+créé (phrase de passe générée : exporter la configuration avec une phrase de passe pour la conserver)	created (generated passphrase: export the configuration with a passphrase to keep it)
+modifiés depuis le point {}	changed since point {}
+tour du planificateur en erreur : {}	scheduler run failed: {}
+en attente	pending
+en cours	running
+réussie	succeeded
+échec	failed
+annulée	cancelled
+vérifié	verified
+non vérifié	not verified
+test en cours	test running
+échec du test	test failed
+applicative	application
+brute	crash
+arrêt	shutdown
+complet	full
+incrémental	incremental
+montage	mounting
+prêt	ready
+protégée	protected
+non protégée	unprotected
+RPO dépassé	RPO exceeded
+étiquette {}	tag {}
+dossier {}	folder {}
+nettoyage au démarrage impossible : {}	start-up clean-up failed: {}
+CBT réinitialisé sur {} : lecture complète	CBT reset on {}: full read
+index des fichiers du point {} impossible : {}	file indexing of point {} failed: {}
+quiescence VMware Tools impossible : {}	VMware Tools quiescing failed: {}
+{} en échec : {}	{} failed: {}
+inventaire impossible : {}	inventory failed: {}
+RPO dépassé : dernier point il y a {} h (SLA {} : {} h)	RPO exceeded: last point {} h ago (SLA {}: {} h)
+RPO prouvé dépassé : aucun point vérifié récent	proven RPO exceeded: no recent verified point
+vcenter	vCenter
+index	file index
+fichiers	file restore
+depot	repository
+nettoyage	clean-up
+rpo	RPO
+rpo-prouve	proven RPO
+test	test
+garder	keep
+ecraser	overwrite
+ignorer	skip if identical
+texte de la licence absent	license text missing
+adresse du code source : URL https attendue	source code address: https URL expected

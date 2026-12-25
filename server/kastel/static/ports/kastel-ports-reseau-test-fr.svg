@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="k k-ports-reseau-test" width="1240" height="670" viewBox="0 0 1240 670" role="img" aria-label="Réseau de test isolé"><style>svg.k { --fond: #1c2a33; --cadre: #22333d; --cadre-bord: #4c6170; --boite: #2b3a45; --boite-bord: #7d8f9b; --chassis: #33444f; --chassis-bord: #93a4af; --baie: #1e2b33; --baie-bord: #6f808b; --face: #3d505c; --titre: #eef1f3; --texte: #d3dce1; --sous: #b3c0c8; --lien: #8a9aa5; --cable: #5f7280; --cable-int: #2a3740; --on: #49afd9; --ok: #6cbf3b; --ko: #f35e44; --warn: #e8922f; --violet: #b39cf0; --rose: #f476c4; --bloc1: #49afd9; --bloc2: #6cbf3b; --bloc3: #b39cf0; --bloc4: #e8922f; --bulle: #263a2a; --bulle-bord: #6cbf3b; --zone: #1f303a; --puce: #0e1a20; --ombre: rgba(0,0,0,.35); }
+@media (prefers-color-scheme: light) { svg.k { --fond: #f5f7f9; --cadre: #ffffff; --cadre-bord: #9fb0bb; --boite: #ffffff; --boite-bord: #6f8592; --chassis: #e3e9ed; --chassis-bord: #5d717e; --baie: #ffffff; --baie-bord: #7b8f9b; --face: #cfd8de; --titre: #0f1d25; --texte: #22343f; --sous: #3c505c; --lien: #5d717e; --cable: #4f6573; --cable-int: #d8e0e5; --on: #0072a3; --ok: #2e7d0b; --ko: #c92100; --warn: #b25e00; --violet: #6c4fc4; --rose: #b8298a; --bloc1: #0079b8; --bloc2: #3c8500; --bloc3: #7a5dd1; --bloc4: #c26b00; --bulle: #eaf6e1; --bulle-bord: #2e7d0b; --zone: #eef3f6; --puce: #ffffff; --ombre: rgba(0,0,0,.12); } }
+:root[data-theme="dark"] svg.k { --fond: #1c2a33; --cadre: #22333d; --cadre-bord: #4c6170; --boite: #2b3a45; --boite-bord: #7d8f9b; --chassis: #33444f; --chassis-bord: #93a4af; --baie: #1e2b33; --baie-bord: #6f808b; --face: #3d505c; --titre: #eef1f3; --texte: #d3dce1; --sous: #b3c0c8; --lien: #8a9aa5; --cable: #5f7280; --cable-int: #2a3740; --on: #49afd9; --ok: #6cbf3b; --ko: #f35e44; --warn: #e8922f; --violet: #b39cf0; --rose: #f476c4; --bloc1: #49afd9; --bloc2: #6cbf3b; --bloc3: #b39cf0; --bloc4: #e8922f; --bulle: #263a2a; --bulle-bord: #6cbf3b; --zone: #1f303a; --puce: #0e1a20; --ombre: rgba(0,0,0,.35); }
+:root[data-theme="light"] svg.k { --fond: #f5f7f9; --cadre: #ffffff; --cadre-bord: #9fb0bb; --boite: #ffffff; --boite-bord: #6f8592; --chassis: #e3e9ed; --chassis-bord: #5d717e; --baie: #ffffff; --baie-bord: #7b8f9b; --face: #cfd8de; --titre: #0f1d25; --texte: #22343f; --sous: #3c505c; --lien: #5d717e; --cable: #4f6573; --cable-int: #d8e0e5; --on: #0072a3; --ok: #2e7d0b; --ko: #c92100; --warn: #b25e00; --violet: #6c4fc4; --rose: #b8298a; --bloc1: #0079b8; --bloc2: #3c8500; --bloc3: #7a5dd1; --bloc4: #c26b00; --bulle: #eaf6e1; --bulle-bord: #2e7d0b; --zone: #eef3f6; --puce: #ffffff; --ombre: rgba(0,0,0,.12); }
+
+svg.k { font-family: 'Metropolis', 'Inter', 'Segoe UI', Roboto, system-ui, sans-serif; }
+.k .fond { fill: var(--fond); }
+.k .cadre { fill: var(--cadre); stroke: var(--cadre-bord); stroke-width: 1.25; }
+.k .cadre-t { fill: var(--on); font-size: 13px; font-weight: 600; letter-spacing: .6px; text-transform: uppercase; }
+.k .boite { fill: var(--boite); stroke: var(--boite-bord); stroke-width: 1.2; }
+.k .boite.on { stroke: var(--on); stroke-width: 1.6; }
+.k .boite.ok { stroke: var(--ok); stroke-width: 1.6; }
+.k .boite.violet { stroke: var(--violet); stroke-width: 1.6; }
+.k .boite.warn { stroke: var(--warn); stroke-width: 1.6; }
+.k .chassis { fill: var(--chassis); stroke: var(--chassis-bord); stroke-width: 1.2; }
+.k .face { fill: var(--face); }
+.k .baie { fill: var(--baie); stroke: var(--baie-bord); stroke-width: 1; }
+.k .led-ok { fill: var(--ok); } .k .led-on { fill: var(--on); } .k .led-warn { fill: var(--warn); }
+.k .grille { stroke: var(--baie-bord); stroke-width: 1; }
+.k .zone { fill: var(--zone); stroke: var(--cadre-bord); stroke-width: 1; stroke-dasharray: 5 4; }
+.k .bulle { fill: var(--bulle); stroke: var(--bulle-bord); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.k .titre { fill: var(--titre); font-size: 15px; font-weight: 600; }
+.k .nom { fill: var(--titre); font-size: 13.5px; font-weight: 600; }
+.k .txt { fill: var(--texte); font-size: 13px; }
+.k .sous { fill: var(--sous); font-size: 12px; }
+.k .mono { fill: var(--texte); font-size: 12px; font-family: 'Roboto Mono', 'DejaVu Sans Mono', Consolas, monospace; }
+.k .val { fill: var(--on); font-size: 12.5px; font-weight: 600; }
+.k .val.ok { fill: var(--ok); }
+.k .num { fill: var(--puce); font-size: 13px; font-weight: 700; }
+.k .pastille { fill: var(--on); }
+.k .pastille.ok { fill: var(--ok); } .k .pastille.violet { fill: var(--violet); } .k .pastille.warn { fill: var(--warn); }
+.k .cable { fill: none; stroke: var(--cable); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.k .cable-int { fill: none; stroke: var(--cable-int); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.k .cable.on { stroke: var(--on); } .k .cable.ok { stroke: var(--ok); } .k .cable.violet { stroke: var(--violet); }
+.k .cable.rose { stroke: var(--rose); } .k .cable.warn { stroke: var(--warn); }
+.k .fiche { fill: var(--chassis-bord); }
+.k .l { fill: none; stroke: var(--lien); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.k .l.on { stroke: var(--on); stroke-width: 2; } .k .l.ok { stroke: var(--ok); stroke-width: 2; }
+.k .l.violet { stroke: var(--violet); stroke-width: 2; } .k .l.warn { stroke: var(--warn); stroke-width: 2; }
+.k .l.tir { stroke-dasharray: 6 5; }
+.k .fl { fill: var(--lien); } .k .fl.on { fill: var(--on); } .k .fl.ok { fill: var(--ok); }
+.k .fl.violet { fill: var(--violet); } .k .fl.warn { fill: var(--warn); }
+.k .coupe { stroke: var(--ko); stroke-width: 3; stroke-linecap: round; }
+.k .ko-t { fill: var(--ko); font-size: 12.5px; font-weight: 600; }
+.k .bloc1 { fill: var(--bloc1); } .k .bloc2 { fill: var(--bloc2); } .k .bloc3 { fill: var(--bloc3); }
+.k .bloc4 { fill: var(--bloc4); } .k .bloc0 { fill: none; stroke: var(--baie-bord); stroke-dasharray: 2 2; }
+.k .et { paint-order: stroke; stroke: var(--fond); stroke-width: 6px; stroke-linejoin: round; }
+
+.k .tcp { fill: none; stroke: var(--on); stroke-width: 2.2; }
+.k .udp { fill: none; stroke: var(--warn); stroke-width: 2.2; stroke-dasharray: 8 5; }
+.k .icmp { fill: none; stroke: var(--violet); stroke-width: 2.4; stroke-dasharray: 2 5; stroke-linecap: round; }
+.k .fl.tcp { fill: var(--on); stroke: none; } .k .fl.udp { fill: var(--warn); stroke: none; }
+.k .fl.icmp { fill: var(--violet); stroke: none; }
+.k .pf { fill: var(--ko); fill-opacity: .14; stroke: var(--ko); stroke-width: 1.6; }
+.k .pf-t { fill: var(--ko); font-size: 13px; font-weight: 700; }
+.k .et-p { fill: var(--titre); font-size: 12.5px; font-weight: 600; paint-order: stroke; stroke: var(--fond);
+           stroke-width: 5px; stroke-linejoin: round; }
+.k .et-s { fill: var(--sous); font-size: 12px; paint-order: stroke; stroke: var(--fond); stroke-width: 5px;
+           stroke-linejoin: round; }
+</style><rect class="fond" x="0" y="0" width="1240" height="670"/><text class="titre" x="30" y="40" text-anchor="start">Réseau de test isolé</text><rect class="boite" x="40" y="110" width="220" height="90" rx="5"/><text class="nom" x="54" y="134" text-anchor="start">vCenter</text><text class="sous" x="54" y="154" text-anchor="start">API vSphere, plugin</text><rect class="cadre" x="330" y="70" width="870" height="440" rx="6"/><text class="cadre-t" x="350" y="96" text-anchor="start">Hôte ESXi</text><rect class="boite" x="360" y="120" width="360" height="60" rx="5"/><text class="nom" x="374" y="144" text-anchor="start">Groupe de ports de management</text><rect class="boite on" x="360" y="240" width="300" height="150" rx="5"/><text class="nom" x="374" y="264" text-anchor="start">Appliance kastel</text><text class="sous" x="374" y="284" text-anchor="start">carte 1 : management</text><text class="sous" x="374" y="301" text-anchor="start">carte 2 : test</text><rect class="boite violet" x="800" y="120" width="370" height="60" rx="5"/><text class="nom" x="814" y="144" text-anchor="start">Groupe de ports isolé (sans uplink)</text><rect class="boite ok" x="900" y="290" width="240" height="90" rx="5"/><text class="nom" x="914" y="314" text-anchor="start">VM de test restaurée</text><text class="sous" x="914" y="334" text-anchor="start">détruite après le test</text><path class="l tir" d="M1110,120 V70"/><line class="coupe" x1="1102" y1="87" x2="1118" y2="103"/><line class="coupe" x1="1118" y1="87" x2="1102" y2="103"/><text class="ko-t" x="1094" y="100" text-anchor="end">pas d&#x27;uplink</text><path class="l tcp" d="M360,290 L260,290 L260,200"/><polygon class="fl tcp" points="260,200 254,211 266,211"/><text class="et-p" x="250" y="240" text-anchor="end">443/TCP</text><text class="et-s" x="250" y="262" text-anchor="end">API vSphere</text><path class="l tcp" d="M460,240 L460,180"/><polygon class="fl tcp" points="460,180 454,191 466,191"/><text class="et-p" x="472" y="214" text-anchor="start">443/TCP</text><text class="et-s" x="472" y="236" text-anchor="start">carte 1 : management</text><path class="l icmp" d="M600,240 L600,210 L840,210 L840,180"/><polygon class="fl icmp" points="840,180 834,191 846,191"/><text class="et-p" x="720" y="202" text-anchor="middle">ICMP · carte 2 : test</text><path class="l icmp" d="M1000,180 L1000,290"/><polygon class="fl icmp" points="1000,290 994,279 1006,279"/><text class="et-p" x="1012" y="232" text-anchor="start">ICMP</text><text class="et-s" x="1012" y="254" text-anchor="start">ping (écho)</text><rect class="boite" x="40" y="524" width="300" height="128" rx="5"/><text class="nom" x="54" y="548" text-anchor="start">Légende</text><line class="l legende tcp" x1="54" y1="566" x2="94" y2="566"/><text class="txt" x="104" y="570" text-anchor="start">TCP (trait plein)</text><line class="l legende udp" x1="54" y1="586" x2="94" y2="586"/><text class="txt" x="104" y="590" text-anchor="start">UDP (tirets)</text><line class="l legende icmp" x1="54" y1="606" x2="94" y2="606"/><text class="txt" x="104" y="610" text-anchor="start">ICMP (pointillés)</text><text class="sous" x="54" y="636" text-anchor="start">flèche : client → serveur</text></svg>

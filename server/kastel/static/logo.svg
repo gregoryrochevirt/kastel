@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="kastel">
+  <!-- Logo kastel : une tour crénelée (le dépôt protégé) dont la porte est une flèche de retour (la restauration). -->
+  <defs>
+    <linearGradient id="kt-g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2f6fd6"/>
+      <stop offset="1" stop-color="#2fa8c9"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#kt-g)"/>
+  <rect x="2.5" y="2.5" width="59" height="59" rx="14.5" fill="none" stroke="#ffffff" stroke-opacity=".18"/>
+  <path fill="#ffffff" d="M15 14h7v6h5.5v-6h9v6H42v-6h7v14l-3 3v20H18V31l-3-3z"/>
+  <path d="M38.5 44.5a6.5 6.5 0 1 1-1.9-4.6" fill="none" stroke="#1d5fa8" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M37.8 34.8v5.6h-5.6" fill="none" stroke="#1d5fa8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

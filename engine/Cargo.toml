@@ -1,0 +1,42 @@
+[package]
+name = "kastel"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+description = "kastel : moteur de sauvegarde (dépôt ouvert à blocs adressés par contenu, chiffré, compressé, dédupliqué) et outil de restauration autonome"
+rust-version = "1.80"
+
+[lib]
+name = "kastel"
+path = "src/lib.rs"
+
+[[bin]]
+name = "kastel"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+argon2 = "0.5"
+base64 = "0.22"
+blake3 = "1"
+chacha20poly1305 = "0.10"
+clap = { version = "4", features = ["derive", "env"] }
+flate2 = "1"
+fuser = { version = "0.15", default-features = false }
+hex = "0.4"
+libc = "0.2"
+rand = "0.8"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+zstd = "0.13"
+
+[dev-dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+panic = "unwind"

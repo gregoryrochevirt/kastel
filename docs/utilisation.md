@@ -1,0 +1,120 @@
+# Utilisation de kastel
+
+## Langue et thème
+
+L'interface s'ouvre dans la langue du navigateur (français, sinon anglais) et dans le thème du système ; les
+sélecteurs de la barre du haut (langue, thème Auto / Clair / Sombre) gardent le choix dans le navigateur. En thème
+Auto, l'interface suit en direct le passage clair / sombre du système. Les messages produits par l'appliance
+(erreurs, journaux de session, alertes) sont écrits en français et affichés en anglais quand l'interface est en
+anglais. La page des schémas (`docs/architecture.html`) suit les mêmes règles.
+
+## Tableau de bord
+
+- **État des VM protégées** : protégée, en attente (pas encore de point), RPO dépassé (dernier point plus vieux que
+  deux périodes du SLA), échec (dernière session en échec).
+- **RPO nominal** : âge du dernier point. **RPO prouvé** : âge du dernier point *vérifié* (démarré et joint sur le
+  réseau isolé). Un point non testé ne compte pas pour le RPO prouvé.
+- Sessions en cours, alertes non acquittées, dépôts (espace libre, points, volume stocké).
+
+## Sauvegarde
+
+Le planificateur lance chaque VM selon son SLA (fréquence, début de fenêtre). « Sauvegarder maintenant » lance une
+session hors planning. Déroulement d'une session :
+
+1. snapshots `kastel-*` résiduels supprimés ; une VM qui porte d'autres snapshots est refusée (CBT et rattachement
+   à chaud sur une chaîne de snapshots tierce ne sont pas pris en charge en 0.1) ;
+2. CBT activé si besoin (cycle de snapshot sur une VM allumée) ;
+3. snapshot avec quiescence VMware Tools ; si elle échoue, snapshot sans quiescence (cohérence « brute ») et
+   alerte ; VM éteinte : cohérence « arrêt » ;
+4. point complet (zones allouées) pour la première fois ou après un CBT invalide, sinon incrémental (zones
+   modifiées depuis le point parent) : chaque point reste autonome dans le dépôt (incrémental permanent, pas de
+   chaîne à reconstruire) ;
+5. index des fichiers du point (si le SLA le demande) ; rétention appliquée, puis nettoyage du dépôt.
+
+Mesures du banc d'essai (VM Rocky Linux 9, 40 + 8 Gio) : point complet 101 s (2,8 Gio lus, 1,8 Gio stockés),
+incrémental suivant 30 s (72 Mio lus).
+
+## Restauration de VM
+
+Points › Restaurer : nom de la nouvelle VM, hôte, datastore, réseau, démarrage. Les adresses MAC sont régénérées
+sauf demande contraire ; les cartes réseau sont déconnectées au démarrage si la VM d'origine existe encore (éviter
+les conflits d'adresse). La VM porte en annotation le point d'origine.
+
+## Test de restaurabilité
+
+Selon le SLA (tous les N jours) ou à la demande : le point le plus récent est restauré sur l'hôte de l'appliance,
+sur le groupe de ports isolé, et démarré. kastel attend VMware Tools au vert, lit les adresses de l'invité, prend
+sur sa carte de test l'adresse de la passerelle d'origine de la VM puis pinge l'invité (repli : adresse IPv6 locale
+au lien). La VM de test est ensuite arrêtée et supprimée ; le point passe à « vérifié » avec la preuve (durées,
+adresse, temps de réponse). Le dernier point vérifié n'est jamais supprimé par la rétention.
+
+Une VM de test laissée par une session interrompue (redémarrage du service) est supprimée au démarrage suivant :
+seules les VM nommées `…-kastel-test-<point>` ET portant l'annotation de restauration kastel sont concernées.
+
+## Restauration de fichiers
+
+- **Recherche globale** : par nom (mots, préfixes, ou motif à jokers `*` `?`), filtrée par VM, date de modification,
+  taille, date du point, type. Chaque résultat liste ses versions dans les points.
+- **Parcourir un point** : le point est présenté en lecture seule (aucune restauration de VM) ; les volumes
+  reconnus sont listés (partitions MBR / GPT, volumes logiques LVM linéaires ou répartis, ext2/3/4, XFS, NTFS,
+  FAT). Aperçu des fichiers texte. La session de navigation se ferme seule après 2 h d'inactivité.
+- **Télécharger** : zip (modes, dates ; descripteurs de sécurité NTFS dans `.kastel-acl.json`) ou tar.gz
+  (propriétaires numériques, modes, attributs étendus, ACL POSIX).
+- **Restaurer dans une VM** par VMware Tools (aucun flux réseau direct vers la VM) : vers l'emplacement d'origine
+  ou un autre dossier, dans la VM d'origine ou une autre ; mode *garder* (le fichier restauré prend un suffixe daté
+  si le fichier existe), *écraser* ou *ignorer*. Linux : archive tar extraite avec propriétaires, modes, attributs
+  étendus et ACL ; Windows : archive zip extraite par PowerShell, descripteurs de sécurité NTFS et dates réappliqués.
+  Les identifiants de l'invité ne sont gardés qu'en mémoire le temps de la session.
+
+## Outil de restauration autonome
+
+Le dépôt se lit sans l'appliance, avec le binaire `kastel` (dans l'OVA : `/usr/bin/kastel`) et la phrase de passe
+(ou la clé exportée par Dépôts › Exporter la clé). Un dépôt monté en lecture seule suffit.
+
+```sh
+kastel --repo /mnt/depot --passphrase-file phrase.txt points list
+kastel --repo /mnt/depot --passphrase-file phrase.txt check
+kastel --repo /mnt/depot --passphrase-file phrase.txt export-ovf --vm <uuid> --point <id> --out ./export
+kastel --repo /mnt/depot --passphrase-file phrase.txt mount --vm <uuid> --point <id> --mountpoint /mnt/point
+```
+
+`export-ovf` produit un OVF, les VMDK streamOptimized et le manifeste `.mf`, importables par le vSphere Client ou
+ovftool. Format du dépôt : [format-depot.md](format-depot.md).
+
+## Comptes et rôles
+
+| Rôle | Droits |
+|---|---|
+| Lecture | tableau de bord, VM, points, sessions, alertes, recherche de fichiers, audit |
+| Opérateur | + sauvegarder, restaurer (VM et fichiers), tester, parcourir un point, affecter un SLA |
+| Administrateur | + vCenter, dépôts, SLA, comptes, jetons, OIDC, syslog, plugin, fichier de configuration, mise à jour, suppression de points |
+
+Comptes locaux avec TOTP obligatoire ; OIDC (groupes du jeton → rôle) ; jetons d'API nominatifs à durée limitée
+(`Authorization: Bearer kt_…`). Les opérations destructives (suppression d'un point, export de la clé d'un dépôt,
+application d'un fichier de configuration) demandent un code TOTP frais ou une authentification OIDC de moins de
+10 minutes. Toute action est inscrite au journal d'audit, chaîné par SHA-256 et envoyé au syslog s'il est réglé.
+
+## API
+
+OpenAPI : `https://<adresse>/api/docs`. Exemple :
+
+```sh
+curl -H "Authorization: Bearer $JETON" https://kastel.exemple/api/v1/dashboard
+```
+
+## À propos, auteurs et licence
+
+La page **À propos** (lien en pied du menu de gauche, à côté de la version, et dans le menu utilisateur ; accessible à tous les rôles) et le panneau
+**À propos** du plugin du vSphere Client affichent : les versions de l'application, de l'appliance (OVA), du moteur
+de données et du plugin, les auteurs, la licence et l'adresse du code source.
+
+- Auteurs : Gregory Roche et Claude Code.
+- Licence : **AGPL-3.0-or-later** ; texte complet servi par l'appliance à l'adresse `https://<adresse>/LICENSE`.
+- Code source : <https://github.com/gregoryrochevirt/kastel>. La licence AGPL (article 13) donne à tout utilisateur
+  de l'appliance par le réseau le droit d'obtenir le code source correspondant : si vous exploitez une version
+  modifiée, indiquez son adresse dans **Administration › Réglages › Code source** (API :
+  `PUT /api/v1/settings/about`).
+
+> L'intelligence artificielle est formidable, ne lui faites pas confiance.
+>
+> kastel a été écrit avec l'aide d'une IA : malgré tous ses talents, elle se trompe parfois, exactement comme les humains. Vérifiez vos sauvegardes 😊
