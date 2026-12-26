@@ -22,7 +22,6 @@ Accès & sécurité	Access & security
 Acquitter	Acknowledge
 Acteur	Actor
 Action	Action
-Activer le compte	Activate the account
 Actualiser l'inventaire	Refresh inventory
 Actuel	Current
 Administrateurs	Administrators
@@ -214,7 +213,6 @@ Fichiers indexés	Indexed files
 Fil d'Ariane	Breadcrumb
 Filtrer la liste	Filter the list
 Format	Format
-Format XXXX-XXXX-XXXX	Format XXXX-XXXX-XXXX
 Fournisseur OIDC (Keycloak, Entra ID, Authentik…)	OIDC provider (Keycloak, Entra ID, Authentik…)
 Fréquence	Frequency
 Fréquence, rétention, test de restauration ; à un dossier, une étiquette ou une VM.	Frequency, retention, restore test; to a folder, a tag or a VM.
@@ -265,7 +263,6 @@ Les 6 chiffres affichés par l'application d'authentification.	The 6 digits show
 Les VM couvertes par {n} ne seront plus sauvegardées ; leurs points restent dans le dépôt.	VMs covered by {n} will no longer be backed up; their points stay in the repository.
 Les VM de l'inventaire vCenter, leur SLA (affecté directement, par étiquette ou par dossier) et leur RPO nominal et prouvé.	VMs of the vCenter inventory, their SLA (assigned directly, by tag or by folder) and their nominal and proven RPO.
 Les changements listés sont appliqués dans l'ordre système → réseau → comptes → OIDC → vCenter → dépôts → SLA → affectations → plugin ; arrêt à la première erreur.	The listed changes are applied in the order system → network → accounts → OIDC → vCenter → repositories → SLAs → assignments → plug-in; stops at the first error.
-Les mots de passe diffèrent.	The passwords differ.
 Les phrases de passe diffèrent.	The passphrases differ.
 Les points apparaissent après la première sauvegarde d'une VM protégée.	Points appear after the first backup of a protected VM.
 Les vCenter dont kastel sauvegarde les VM. La connexion vérifie l'empreinte épinglée du certificat ; le mot de passe est chiffré sur l'appliance.	The vCenters whose VMs kastel backs up. The connection checks the pinned certificate fingerprint; the password is encrypted on the appliance.
@@ -546,8 +543,6 @@ administrateur	administrator
 libres	free
 liste tronquée : préciser la recherche	list truncated: refine the search
 management : vCenter, dépôts, navigateur	management: vCenter, repos, browser
-minuscules, chiffres, . _ -	lowercase, digits, . _ -
-minuscules, chiffres, . _ - (3 à 32)	lowercase, digits, . _ - (3 to 32)
 monté	mounted
 mots de passe vCenter : {l}	vCenter passwords: {l}
 non montable	not mountable
@@ -708,3 +703,177 @@ Source	Source
 Tous les flux réseau de kastel, relevés sur le code et sur une appliance en service : à ouvrir dans les pare-feu entre l'appliance, vCenter, les hôtes ESXi, le dépôt et les services d'infrastructure. Flèche des schémas : du client vers le serveur.	Every kastel network flow, taken from the code and from a running appliance: open them in the firewalls between the appliance, vCenter, the ESXi hosts, the repository and the infrastructure services. Diagram arrows: from client to server.
 UDP et TCP	UDP and TCP
 UDP ou TCP	UDP or TCP
+minuscules, chiffres, _ - (3 à 32)	lowercase letters, digits, _ - (3 to 32)
+minuscules, chiffres, _ -	lowercase letters, digits, _ -
+Mot de passe du compte	Account password
+Mot de passe du compte (ré-authentification)	Account password (re-authentication)
+Activer	Enable
+Activer la double authentification	Enable two-factor authentication
+Activer la double authentification (TOTP)	Enable two-factor authentication (TOTP)
+Code à 6 chiffres affiché par l'application	6-digit code shown by the app
+Compte défini au déploiement : saisir son identifiant et son mot de passe, puis activer la double authentification.	Account defined at deployment: enter its user name and password, then enable two-factor authentication.
+Le code est affiché sur la console de la VM. Pour en tirer un nouveau, en console (compte kastel-ops) :	The code is shown on the VM console. To draw a new one, on the console (kastel-ops account):
+Le code à 6 chiffres est demandé à chaque connexion et pour les opérations sensibles.	The 6-digit code is requested at every sign-in and for sensitive operations.
+Les deux mots de passe diffèrent.	The two passwords differ.
+Recommandé : code à 6 chiffres de l'application d'authentification à chaque connexion.	Recommended: 6-digit code from the authenticator app at every sign-in.
+Format XXXX-XXXX-XXXX-XXXX	Format XXXX-XXXX-XXXX-XXXX
+Alertes par e-mail	Alert e-mails
+Aucun chiffrement	No encryption
+Compte SMTP	SMTP account
+Destinataires	Recipients
+E-mail d'essai envoyé à {d} par {s}.	Test e-mail sent to {d} through {s}.
+E-mail d'essai à	Test e-mail to
+Envoi des alertes enregistré.	Alert e-mails saved.
+Envoyer chaque alerte nouvelle par e-mail	Send every new alert by e-mail
+Envoyer un e-mail d'essai	Send a test e-mail
+Expéditeur	Sender
+Gmail	Gmail
+Gmail, Microsoft 365, Outlook.com : mot de passe d'application (compte avec double authentification) ; OAuth 2.0 non pris en charge dans cette version.	Gmail, Microsoft 365, Outlook.com: app password (account with two-factor authentication); OAuth 2.0 is not supported in this version.
+Mot de passe SMTP	SMTP password
+Problèmes en cours	Current problems
+Séparés par des virgules (20 au plus).	Comma-separated (20 at most).
+Vide : destinataires enregistrés.	Empty: saved recipients.
+Vide : relais sans authentification.	Empty: relay without authentication.
+avertissements et erreurs	warnings and errors
+destinataires enregistrés	saved recipients
+Accès SSH de maintenance	Maintenance SSH access
+Adresse actuelle	Current address
+Adresse fixe	Static address
+Adresse/préfixe	Address/prefix
+Annuaire joint : {s} ({ms} ms), compte de liaison accepté.	Directory reached: {s} ({ms} ms), bind account accepted.
+Appliquer une mise à jour	Apply an update
+Archive tar.gz : journaux des services kastel (7 jours), état du premier démarrage, réglages sans aucun secret, contrôle de la chaîne d'audit, réseau, disques, heure.	tar.gz archive: kastel service logs (7 days), first-boot state, settings without any secret, audit chain check, network, disks, time.
+Arrêt dans quelques secondes.	Shutting down in a few seconds.
+Attribut de l'identifiant	Username attribute
+Aucune clé : service SSH fermé. La propriété OVF kastel.ssh_key l'ouvre au démarrage.	No key: SSH service closed. The kastel.ssh_key OVF property opens it at boot.
+Base de recherche	Search base
+Certificat de l'autorité (PEM)	Certificate authority (PEM)
+Certificat et chaîne (PEM)	Certificate and chain (PEM)
+Certificat importé : le service redémarre, recharger la page.	Certificate imported: the service restarts, reload the page.
+Certificat régénéré : le service redémarre, recharger la page.	Certificate regenerated: the service restarts, reload the page.
+Changer le réseau	Change the network
+Charge	Load
+Clé privée (PEM)	Private key (PEM)
+Clé privée (PEM, sans phrase de passe)	Private key (PEM, without passphrase)
+Commentaire	Comment
+Compte de liaison	Bind account
+Connexion et certificat	Connection and certificate
+Connexion par Keycloak (OIDC), Active Directory (LDAPS) ou comptes locaux de secours (mot de passe, TOTP facultatif), jetons d'API nominatifs ; trois rôles.	Sign-in through Keycloak (OIDC), Active Directory (LDAPS) or local fallback accounts (password, optional TOTP), named API tokens; three roles.
+DN ou UPN d'un compte de service en lecture seule.	DN or UPN of a read-only service account.
+Disponible	Available
+Domaine	Domain
+Domaine de recherche	Search domain
+Empreinte	Fingerprint
+En service depuis	Up for
+Envoi du journal d'audit vers un serveur syslog distant et paquet de logs pour le support.	Audit log forwarding to a remote syslog server and log bundle for support.
+Fichier déposé (.kastel téléchargé depuis les releases)	Uploaded file (.kastel downloaded from the releases)
+Fuseau	Time zone
+Groupes	Groups
+Groupes → rôles (séparés par des virgules ; groupes imbriqués compris)	Groups → roles (comma-separated; nested groups included)
+Heure	Time
+Importer	Import
+Importer un certificat	Import a certificate
+L'interface et les sauvegardes planifiées sont indisponibles pendant le redémarrage.	The interface and scheduled backups are unavailable during the restart.
+La carte de management est reconfigurée tout de suite : si l'adresse change, rouvrir l'interface à la nouvelle adresse.	The management NIC is reconfigured immediately: if the address changes, reopen the interface at the new address.
+Liaison à l'annuaire…	Binding to the directory…
+Machine, nom d'hôte, heure et NTP, réseau de management, certificat HTTPS et alimentation de l'appliance.	Machine, host name, time and NTP, management network, HTTPS certificate and power of the appliance.
+Message d'essai envoyé à {s}.	Test message sent to {s}.
+Mise à jour par fichier kastel-<version>.kastel (empreintes contrôlées, retour automatique à la version précédente en cas d'échec).	Update with a kastel-<version>.kastel file (checksums verified, automatic rollback to the previous version on failure).
+Mode	Mode
+Mot de passe d'essai	Test password
+Mot de passe du compte de liaison	Bind account password
+Mémoire	Memory
+Méthodes d'accès	Sign-in methods
+Noms	Names
+Notes de version	Release notes
+Paquet de logs pour le support	Log bundle for support
+Paquet téléchargé.	Bundle downloaded.
+Passerelle	Gateway
+Plus aucune sauvegarde ne tourne tant que la VM n'est pas rallumée.	No backup runs until the VM is powered on again.
+Redémarrage dans quelques secondes.	Restarting in a few seconds.
+Redémarrer	Restart
+Redémarrer l'appliance	Restart the appliance
+Refusé pendant une session en cours (sauvegarde, restauration, test).	Refused while a session is running (backup, restore, test).
+Réglages Active Directory enregistrés.	Active Directory settings saved.
+Réglages de la machine	Machine settings
+Réglages de la machine enregistrés.	Machine settings saved.
+Réglages propres à kastel : reflet des SLA dans vCenter par étiquettes et adresse du code source.	kastel-specific settings: SLAs mirrored in vCenter as tags, and source code address.
+Régénérer l'autosigné	Regenerate self-signed
+Régénérer le certificat	Regenerate the certificate
+Réinitialiser le TOTP	Reset TOTP
+Réseau	Network
+Réseau enregistré.	Network saved.
+Serveurs	Servers
+Service SSH {e}, compte {c} ; clé posée par la propriété OVF kastel.ssh_key (redéploiement ou fichier authorized_keys pour la changer).	SSH service {e}, account {c}; key set by the kastel.ssh_key OVF property (redeploy or edit authorized_keys to change it).
+Sujet	Subject
+Séparés par des virgules.	Comma-separated.
+Tester	Test
+Un nouveau certificat autosigné remplace le certificat actuel ; le navigateur et le plugin du vSphere Client devront accepter la nouvelle empreinte.	A new self-signed certificate replaces the current one; the browser and the vSphere Client plugin will have to accept the new fingerprint.
+Un nouveau secret est créé pour {u} : l'ancienne application d'authentification ne fonctionnera plus.	A new secret is created for {u}: the previous authenticator app will no longer work.
+Validité	Validity
+Version installée	Installed version
+Vide : magasin de certificats du système.	Empty: system certificate store.
+Vérifier le certificat de l'annuaire	Verify the directory certificate
+arrêté	stopped
+aucun groupe autorisé	no authorised group
+autosigné	self-signed
+du {a} au {b}	from {a} to {b}
+ldaps://dc01.exemple.lan:636, plusieurs séparés par des virgules (le premier qui répond).	ldaps://dc01.example.lan:636, several comma-separated (the first one that answers).
+non synchronisée	not synchronised
+réglage ci-dessous	set below
+secours, non désactivable	fallback, cannot be disabled
+serveurs du DHCP	DHCP servers
+synchronisée	synchronised
+toujours actif	always on
+{l} libres sur {t}	{l} free of {t}
+Émetteur	Issuer
+Éteindre	Shut down
+Éteindre l'appliance	Shut down the appliance
+à jour ({v})	up to date ({v})
+Journaux	Logs
+Mises à jour	Updates
+Nom d'hôte	Host name
+Séparés par des virgules ; vide : serveurs du DHCP.	Comma-separated; empty: DHCP servers.
+minuscules, chiffres et -	lowercase letters, digits and -
+Changer le mot de passe	Change password
+Code actuel de l'application	Current app code
+Code à 6 chiffres	6-digit code
+Double authentification activée.	Two-factor authentication enabled.
+Double authentification désactivée.	Two-factor authentication disabled.
+Désactiver la double authentification	Disable two-factor authentication
+Le mot de passe et la double authentification de ce compte se gèrent dans l'annuaire.	This account's password and two-factor authentication are managed in the directory.
+Les mots de passe diffèrent.	The passwords differ.
+Mon compte	My account
+Mot de passe actuel	Current password
+Mot de passe changé.	Password changed.
+Méthode de connexion	Sign-in method
+Nouveau mot de passe	New password
+compte local	local account
+Accès centralisé	Central sign-in
+Facultatif : connexion des administrateurs par l'annuaire de l'entreprise. Le compte local reste toujours disponible (secours).	Optional: administrators sign in through the company directory. The local account always stays available (fallback).
+Passer	Skip
+Serveurs ldaps://, base de recherche, compte de liaison, groupes → rôles.	ldaps:// servers, search base, bind account, groups → roles.
+Valeurs reprises du déploiement, modifiables ici ou plus tard dans Administration > Système.	Values taken from the deployment, editable here or later in Administration > System.
+Émetteur, client, groupes → rôles.	Issuer, client, groups → roles.
+Relais SMTP	SMTP relay
+TLS implicite (465)	Implicit TLS (465)
+erreurs seulement	errors only
+toutes	all
+Serveur d'envoi	Mail provider
+Niveau minimal	Minimum level
+Certificat HTTPS	HTTPS certificate
+version {v} disponible	version {v} available
+Fournisseur joint : {i}	Provider reached: {i}
+Serveur SMTP	SMTP server
+Connexion Active Directory active	Active Directory sign-in enabled
+StartTLS (serveurs ldap://)	StartTLS (ldap:// servers)
+Identifiant d'essai (facultatif)	Test username (optional)
+Serveurs NTP	NTP servers
+Fuseau horaire	Time zone
+Message d'essai	Test message
+Serveur syslog distant (RFC 5424)	Remote syslog server (RFC 5424)
+Double authentification (TOTP)	Two-factor authentication (TOTP)
+active	enabled
+inactive	disabled
+jeton d'API	API token
+inconnue	unknown

@@ -85,14 +85,50 @@ ovftool. Format du dépôt : [format-depot.md](format-depot.md).
 
 | Rôle | Droits |
 |---|---|
-| Lecture | tableau de bord, VM, points, sessions, alertes, recherche de fichiers, audit |
+| Lecture | tableau de bord, VM, points, sessions, alertes, recherche de fichiers, système, mises à jour, audit, ports |
 | Opérateur | + sauvegarder, restaurer (VM et fichiers), tester, parcourir un point, affecter un SLA |
-| Administrateur | + vCenter, dépôts, SLA, comptes, jetons, OIDC, syslog, plugin, fichier de configuration, mise à jour, suppression de points |
+| Administrateur | + vCenter, dépôts, SLA, comptes, jetons, OIDC, Active Directory, alertes par e-mail, syslog, système (nom d'hôte, NTP, réseau, certificat, alimentation), plugin, fichier de configuration, mise à jour, suppression de points |
 
-Comptes locaux avec TOTP obligatoire ; OIDC (groupes du jeton → rôle) ; jetons d'API nominatifs à durée limitée
-(`Authorization: Bearer kt_…`). Les opérations destructives (suppression d'un point, export de la clé d'un dépôt,
-application d'un fichier de configuration) demandent un code TOTP frais ou une authentification OIDC de moins de
-10 minutes. Toute action est inscrite au journal d'audit, chaîné par SHA-256 et envoyé au syslog s'il est réglé.
+Comptes locaux : mot de passe, et double authentification TOTP (QR code) pour tout compte créé dans
+Administration › Accès. Le compte administrateur du premier démarrage l'active ou non (propriété OVF
+`kastel.admin_totp`, case « Activer la double authentification (TOTP) » de l'assistant, cochée d'office). OIDC
+(groupes du jeton → rôle) ; jetons d'API nominatifs à durée limitée (`Authorization: Bearer kt_…`). Les opérations
+destructives (suppression d'un point, export de la clé d'un dépôt, application d'un fichier de configuration)
+demandent un code TOTP frais — le mot de passe du compte pour un compte sans double authentification — ou une
+authentification OIDC de moins de 10 minutes. Toute action est inscrite au journal d'audit, chaîné par SHA-256 et envoyé au syslog s'il est réglé.
+
+**Active Directory** (Administration › Accès & sécurité › Active Directory (LDAPS)) : serveurs `ldaps://dc01…:636`
+(plusieurs : le premier qui répond), base de recherche, compte de liaison en lecture seule et son mot de passe
+(chiffré, jamais relu), certificat de l'autorité (PEM ; vide : magasin du système), groupes → rôles (groupes
+imbriqués compris). « Tester » vérifie la liaison et, avec un identifiant d'essai, affiche ses groupes et son rôle.
+L'utilisateur se connecte avec son identifiant (`jdupont`, `EXEMPLE\jdupont` ou `jdupont@exemple.lan`) et son mot
+de passe AD ; un compte local de même nom reste prioritaire (secours). Les opérations destructives se confirment par
+le mot de passe AD. Une session AD tombe dès que l'AD est désactivé ou que ses groupes ne donnent plus de rôle.
+
+**Mon compte** (menu utilisateur, en haut à droite) : identifiant, rôle, méthode de connexion ; pour un compte local,
+changer le mot de passe et activer (QR code, code de confirmation) ou désactiver (code actuel) la double
+authentification.
+
+## Administration
+
+Menu « Administration », dans l'ordre commun aux appliances :
+
+| Page | Contenu |
+|---|---|
+| Accès & sécurité | méthodes d'accès, Keycloak (OIDC), Active Directory, comptes locaux (TOTP oui/non, réinitialiser le TOTP), jetons d'API, accès SSH de maintenance (clé de l'OVF), plugin du vSphere Client |
+| Réglages | étiquettes vCenter (reflet des SLA), adresse du code source (AGPL § 13) |
+| Système | machine (système, version, en service depuis, charge, mémoire, heure, fuseau, NTP) ; nom d'hôte, fuseau et NTP ; réseau de management ; certificat HTTPS (import PEM + clé sans phrase de passe, régénération de l'autosigné : le service redémarre) ; redémarrer / éteindre (ré-authentification, refusé pendant une session) |
+| Mises à jour | version installée, dernière version publiée, dépôt du fichier `.kastel` |
+| Configuration | export / import du fichier `kastel-config` avec aperçu des différences |
+| Alertes | problèmes en cours (acquitter : opérateur), historique ; alertes par e-mail (relais SMTP, Gmail, Microsoft 365, Outlook.com ; STARTTLS, TLS ou sans chiffrement ; compte et mot de passe facultatifs ; expéditeur, destinataires, niveau minimal ; e-mail d'essai) |
+| Journaux | serveur syslog distant (RFC 5424, UDP ou TCP), message d'essai, paquet de logs pour le support (journaux 7 jours, réglages sans secret, chaîne d'audit, réseau, disques) |
+| Journal d'audit | toutes les actions, vérification de la chaîne |
+| Ports | flux réseau, schémas, règles de pare-feu |
+| À propos | version, auteurs, licence, code source |
+
+Le nom d'hôte, le NTP et le réseau posés dans Système (ou par le fichier de configuration) priment sur les
+propriétés OVF au démarrage suivant. Alertes par e-mail : chaque alerte nouvelle au niveau choisi part en tâche de
+fond ; un envoi en échec est inscrit au journal du service (`journalctl -u kastel`) sans bloquer l'alerte.
 
 ## API
 

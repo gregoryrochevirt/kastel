@@ -125,6 +125,7 @@ K.hexRgb = (hx) => { const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.ex
 K.SECTIONS = [
   { key: 'dashboard', label: 'Tableau de bord', icon: 'layout-dashboard', group: 'Vue d\'ensemble', sec: 'dashboard' },
   { key: 'architecture', label: 'Architecture', icon: 'waypoints', group: 'Vue d\'ensemble', sec: 'dashboard' },
+  { key: 'sessions', label: 'Sessions', icon: 'activity', group: 'Vue d\'ensemble', sec: 'activity' },
   { key: 'vms', label: 'Machines virtuelles', icon: 'monitor', group: 'Protection', sec: 'protect' },
   { key: 'points', label: 'Points de restauration', icon: 'history', group: 'Protection', sec: 'protect' },
   { key: 'slas', label: 'SLA', icon: 'calendar-clock', group: 'Protection', sec: 'protect' },
@@ -132,14 +133,16 @@ K.SECTIONS = [
   { key: 'explore', label: 'Navigation des points', icon: 'folder-open', group: 'Restauration', sec: 'restore', operator: true },
   { key: 'vcenters', label: 'vCenter', icon: 'server', group: 'Infrastructure', sec: 'infra' },
   { key: 'repositories', label: 'Dépôts', icon: 'database', group: 'Infrastructure', sec: 'infra' },
-  { key: 'sessions', label: 'Sessions', icon: 'activity', group: 'Suivi', sec: 'activity' },
-  { key: 'alerts', label: 'Alertes', icon: 'bell', group: 'Suivi', sec: 'activity' },
-  { key: 'audit', label: 'Journal d\'audit', icon: 'scroll-text', group: 'Suivi', sec: 'activity' },
+  // Administration : ordre et libellés de la règle commune (docs/socle-administration-applis.md § 3.2)
   { key: 'access', label: 'Accès & sécurité', icon: 'shield-check', group: 'Administration', sec: 'system', admin: true },
   { key: 'settings', label: 'Réglages', icon: 'settings', group: 'Administration', sec: 'system', admin: true },
-  { key: 'config', label: 'Configuration', icon: 'file-json', group: 'Administration', sec: 'system', admin: true },
   { key: 'system', label: 'Système', icon: 'server-cog', group: 'Administration', sec: 'system' },
-  { key: 'ports', label: 'Ports', icon: 'network', group: 'Administration', sec: 'system' },
+  { key: 'updates', label: 'Mises à jour', icon: 'circle-arrow-up', group: 'Administration', sec: 'system' },
+  { key: 'config', label: 'Configuration', icon: 'archive', group: 'Administration', sec: 'system', admin: true },
+  { key: 'alerts', label: 'Alertes', icon: 'bell', group: 'Administration', sec: 'system' },   // liste : tout rôle (acquitter : opérateur) ; e-mail : admin
+  { key: 'logs', label: 'Journaux', icon: 'file-text', group: 'Administration', sec: 'system', admin: true },
+  { key: 'audit', label: 'Journal d\'audit', icon: 'scroll-text', group: 'Administration', sec: 'system' },
+  { key: 'ports', label: 'Ports', icon: 'ethernet-port', group: 'Administration', sec: 'system' },
   { key: 'about', label: 'À propos', icon: 'info', group: 'Administration', sec: 'system', pied: true },   // pied du menu + menu utilisateur
 ];
 K.section = (key) => K.SECTIONS.find((s) => s.key === key) || K.SECTIONS[0];
@@ -260,7 +263,7 @@ K.api = async function api(method, url, body, opts = {}) {
         location.href = '/auth/oidc?next=' + encodeURIComponent('/' + location.hash);
         throw new ApiError(401, d);
       }
-      if (!/TOTP/.test(d)) { K.me = null; K.go('login'); }
+      if (!/TOTP|mot de passe du compte/.test(d)) { K.me = null; K.go('login'); }
     }
     throw new ApiError(r.status, d);
   }
@@ -597,15 +600,24 @@ K.wizard = function (o) {
 };
 
 /* ================================================================== confirmation destructive */
+/* Ré-authentification d'un compte local : code TOTP, ou mot de passe du compte s'il n'a pas de double
+   authentification (K.me.totp faux). */
+K.reauthField = function () {
+  const sansTotp = K.me && ((K.me.source === 'local' && K.me.totp === false) || K.me.source === 'ad');
+  const inp = sansTotp ? K.input({ type: 'password', autocomplete: 'current-password', class: 'input', 'aria-label': 'Mot de passe du compte' })
+    : K.input({ inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 6, class: 'input code-input', 'aria-label': 'Code TOTP à 6 chiffres' });
+  return { inp, field: K.field(sansTotp ? 'Mot de passe du compte (ré-authentification)' : 'Code TOTP (ré-authentification)', inp) };
+};
+
 K.confirmDanger = function (title, message, name, onok) {
   const inp = K.input({ autocomplete: 'off', spellcheck: 'false' });
-  const totp = K.input({ inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 6, 'aria-label': 'code TOTP à 6 chiffres' });
+  const ra = K.reauthField();
   const body = h('div', {}, K.note(message, 'danger'),
     K.field(h('span', {}, 'Saisir ', h('code', {}, name), ' pour confirmer'), inp),
-    K.me && K.me.source === 'local' ? h('div', { class: 'form' }, h('div', { class: 'sep' }), K.field('Code TOTP (ré-authentification)', totp)) : null);
+    K.me && (K.me.source === 'local' || K.me.source === 'ad') ? h('div', { class: 'form' }, h('div', { class: 'sep' }), ra.field) : null);
   K.modal(title, body, [{ label: 'Annuler', kind: 'btn-ghost' }, { label: 'Confirmer', kind: 'btn-danger-fill', icon: 'triangle-alert', action: async () => {
     if (inp.value !== name) { K.toast('Le nom saisi ne correspond pas.', 'error'); return true; }
-    await onok(inp.value, totp.value.trim());
+    await onok(inp.value, K.me && K.me.totp === false ? ra.inp.value : ra.inp.value.trim());
   } }], { icon: 'triangle-alert', tone: 'danger' });
 };
 
@@ -647,13 +659,13 @@ K.rpo = function (s, freqH) {
 /* Ré-authentification TOTP (opérations sensibles) : renvoie le code saisi, ou null si annulé. Comptes OIDC : la
    vérification se fait côté serveur (redirection vers le fournisseur si l'authentification date de plus de 10 min). */
 K.askTotp = function (title, message) {
-  if (!K.me || K.me.source !== 'local') return Promise.resolve('');
+  if (!K.me || (K.me.source !== 'local' && K.me.source !== 'ad')) return Promise.resolve('');
   return new Promise((resolve) => {
-    const inp = K.input({ inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 6, class: 'input code-input', 'aria-label': 'Code TOTP à 6 chiffres' });
+    const ra = K.reauthField();
     let done = false;
-    K.modal(title, h('div', { class: 'form' }, message ? K.note(message, 'warn') : null, K.field('Code TOTP (ré-authentification)', inp)), [
+    K.modal(title, h('div', { class: 'form' }, message ? K.note(message, 'warn') : null, ra.field), [
       { label: 'Annuler', kind: 'btn-ghost' },
-      { label: 'Valider', kind: 'btn-primary', icon: 'shield-check', action: () => { done = true; resolve(inp.value.trim()); } },
+      { label: 'Valider', kind: 'btn-primary', icon: 'shield-check', action: () => { done = true; resolve(K.me.totp === false ? ra.inp.value : ra.inp.value.trim()); } },
     ], { icon: 'shield-check', onClose: () => { if (!done) resolve(null); } });
   });
 };
@@ -747,14 +759,65 @@ function topbar() {
   } }, K.icon('log-out'), h('span', { class: 'txt' }, 'Déconnexion')));
 }
 
+/* Mon compte (menu utilisateur, règle commune § 3.2) : identifiant, rôle, méthode ; compte local : mot de passe et
+   double authentification (TOTP). */
+K.monCompte = function () {
+  const me = K.me;
+  const corps = h('div', { class: 'form' }, K.summary([['Identifiant', me.name], ['Rôle', K.t(K.ROLE_LABEL[me.role] || me.role)],
+    ['Méthode de connexion', K.t({ local: 'compte local', oidc: 'Keycloak (OIDC)', ad: 'Active Directory', token: 'jeton d\'API' }[me.source] || me.source)],
+    me.source === 'local' ? ['Double authentification (TOTP)', me.totp ? K.pill('active', 'ok', 'shield-check') : K.pill('inactive', 'off')] : null]));
+  if (me.source !== 'local') {
+    corps.append(K.note('Le mot de passe et la double authentification de ce compte se gèrent dans l\'annuaire.', 'info'));
+    K.modal('Mon compte', corps, [{ label: 'Fermer', kind: 'btn-primary' }], { icon: 'user-cog', tone: 'system' });
+    return;
+  }
+  const cur = K.input({ type: 'password', autocomplete: 'current-password' });
+  const n1 = K.input({ type: 'password', autocomplete: 'new-password' });
+  const n2 = K.input({ type: 'password', autocomplete: 'new-password' });
+  corps.append(h('div', { class: 'sep' }), h('div', { class: 'label-upper' }, 'Changer le mot de passe'),
+    h('div', { class: 'form-grid' }, K.field('Mot de passe actuel', cur), K.field('Nouveau mot de passe', n1, '12 caractères minimum'), K.field('Confirmation', n2)),
+    h('div', { class: 'btn-row' }, K.btn('Changer le mot de passe', async () => {
+      if (n1.value !== n2.value) { K.toast('Les mots de passe diffèrent.', 'error'); return; }
+      await K.post('/api/v1/me/password', { current: cur.value, new: n1.value });
+      cur.value = n1.value = n2.value = '';
+      K.toast('Mot de passe changé.', 'ok');
+    }, '', {}, 'key-round')),
+    h('div', { class: 'sep' }), h('div', { class: 'label-upper' }, 'Double authentification (TOTP)'));
+  const zone = h('div', { class: 'form' });
+  corps.append(zone);
+  const code = K.input({ inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 6, class: 'input code-input', 'aria-label': 'Code TOTP à 6 chiffres' });
+  if (me.totp) {
+    zone.append(K.field('Code actuel de l\'application', code), h('div', { class: 'btn-row' }, K.btn('Désactiver la double authentification', async () => {
+      await K.post('/api/v1/me/totp/disable', { code: code.value.trim() });
+      K.me.totp = false; K.toast('Double authentification désactivée.', 'ok'); m.close(); K.monCompte();
+    }, 'btn-danger', {}, 'shield-off')));
+  } else {
+    zone.append(h('div', { class: 'btn-row' }, K.btn('Activer la double authentification', async () => {
+      const r = await K.post('/api/v1/me/totp/start', {});
+      K.clear(zone).append(h('div', { class: 'form-row' }, K.qr(r.qr_svg), h('div', { class: 'form' },
+        K.field('Secret TOTP', h('code', { class: 'mono qr-secret' }, r.secret.replace(/(.{4})(?=.)/g, '$1 '))),
+        K.advanced('URI otpauth', h('code', { class: 'mono wrap' }, r.uri)),
+        K.field('Code à 6 chiffres', code),
+        h('div', { class: 'btn-row' }, K.btn('Activer', async () => {
+          await K.post('/api/v1/me/totp/enable', { code: code.value.trim() });
+          K.me.totp = true; K.toast('Double authentification activée.', 'ok'); m.close(); K.monCompte();
+        }, 'btn-primary', {}, 'shield-check')))));
+    }, 'btn-primary', {}, 'shield-check')));
+  }
+  const m = K.modal('Mon compte', corps, [{ label: 'Fermer', kind: 'btn-ghost' }], { wide: true, icon: 'user-cog', tone: 'system' });
+};
+
+K.SOURCE_LABEL = { local: ' · compte local', oidc: ' · OIDC', ad: ' · Active Directory', token: ' · jeton d\'API' };
+
 function userMenu() {
   const menu = h('div', { class: 'tb-menu', role: 'menu', hidden: true },
+    h('button', { class: 'tb-menu-item', type: 'button', role: 'menuitem', onclick: () => { fermer(); K.monCompte(); } }, K.icon('user-cog'), 'Mon compte'),
     h('button', { class: 'tb-menu-item', type: 'button', role: 'menuitem', onclick: () => { fermer(); K.about(); } }, K.icon('info'), 'À propos de kastel'),
     h('a', { class: 'tb-menu-item', role: 'menuitem', href: '/api/docs', target: '_blank', rel: 'noopener' }, K.icon('file-json'), 'API (OpenAPI)'));
   const btn = h('button', { class: 'tb-user', type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', title: 'Menu utilisateur',
     onclick: (e) => { e.stopPropagation(); if (menu.hidden) ouvrir(); else fermer(); } },
   h('span', { class: 'avatar' }, (K.me.name || '?').slice(0, 1).toUpperCase()),
-  h('span', { class: 'txt' }, h('span', { class: 'nm' }, K.me.name), h('span', { class: 'role' }, K.t(K.ROLE_LABEL[K.me.role] || K.me.role) + K.t(K.me.source === 'local' ? ' · compte local' : K.me.source === 'oidc' ? ' · OIDC' : ' · jeton d\'API'))),
+  h('span', { class: 'txt' }, h('span', { class: 'nm' }, K.me.name), h('span', { class: 'role' }, K.t(K.ROLE_LABEL[K.me.role] || K.me.role) + K.t(K.SOURCE_LABEL[K.me.source] || ' · jeton d\'API'))),
   K.icon('chevron-down', 'ico-sm'));
   const ailleurs = (e) => { if (!menu.contains(e.target)) fermer(); };
   function ouvrir() { menu.hidden = false; btn.setAttribute('aria-expanded', 'true'); document.addEventListener('click', ailleurs); }

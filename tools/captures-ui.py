@@ -6,7 +6,8 @@ Paramètres (environnement, rien en dur) :
   KASTEL_URL           adresse de l'interface (ex. https://kastel.example.org)
   KASTEL_USER          compte local
   KASTEL_PASSWORD      mot de passe
-  KASTEL_TOTP_SECRET   secret TOTP du compte (base32) ; le code est calculé à chaque connexion
+  KASTEL_TOTP_SECRET   secret TOTP du compte (base32) ; le code est calculé à chaque connexion (vide : compte sans
+                       double authentification)
   KASTEL_CAPTURES      dossier de sortie (défaut : ~/captures/kastel)
   KASTEL_PREFIX        préfixe des fichiers (défaut : ui)
   KASTEL_THEMES        thèmes (défaut : dark,light)   KASTEL_LANGS  langues (défaut : fr,en)
@@ -152,8 +153,11 @@ def main():
                     for essai in range(2):
                         inputs.nth(0).fill(USER)
                         inputs.nth(1).fill(PASSWORD)
-                        inputs.nth(2).fill(totp(SECRET))
                         page.locator('.auth-card form button[type=submit]').click()
+                        if SECRET:   # compte avec double authentification : le champ du code apparaît ensuite
+                            inputs.nth(2).wait_for(state='visible', timeout=8000)
+                            inputs.nth(2).fill(totp(SECRET))
+                            page.locator('.auth-card form button[type=submit]').click()
                         try:
                             page.wait_for_selector('.sidenav .nav-item', timeout=8000)
                             break

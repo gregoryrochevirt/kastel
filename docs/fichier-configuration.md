@@ -58,7 +58,9 @@ Toutes les sections sont facultatives, sauf `format` et `version`. Une section a
 
 Un compte se décrit par `username`, `role` (pour `users`) et `password_hash`. Ce dernier est un hash scrypt au format `scrypt$15$8$1$<sel>$<hash>`, le même que kstore : jamais de mot de passe en clair.
 
-Le TOTP d'un compte se place dans les secrets chiffrés (`totp.<compte>`). **Un compte sans TOTP reste désactivé**, car la connexion locale exige toujours un second facteur.
+Le TOTP d'un compte se place dans les secrets chiffrés (`totp.<compte>`). Un compte `admin` sans TOTP est créé désactivé et enrôlé à la première connexion : l'assistant demande son identifiant et son mot de passe, puis affiche le QR code (la console l'annonce, sans code d'enrôlement). Un compte de `users` sans TOTP reste désactivé. Un compte déjà configuré sans double authentification (assistant ou propriétés OVF) garde ce réglage quand le fichier est réappliqué.
+
+Identifiant : `^[a-z][a-z0-9_-]{2,31}$` (le point n'est plus admis depuis 0.2.0).
 
 ### `vcenters`
 
@@ -156,6 +158,6 @@ Au déploiement, deux paramètres avancés de la VM transmettent le fichier :
 
 L'unité `kastel-premier` applique alors le fichier une fois, après le réseau donné par les propriétés OVF.
 
-Le fichier est **complet** s'il contient `admin` avec son TOTP dans les secrets. Dans ce cas, le compte administrateur est actif, le code d'enrôlement est supprimé et **aucune question n'est posée**. Sinon, le fichier est appliqué quand même et l'assistant de premier démarrage reste ouvert, avec le code d'enrôlement affiché sur la console.
+Le fichier est **complet** s'il contient `admin` avec son TOTP dans les secrets. Dans ce cas, le compte administrateur est actif, le code d'enrôlement est supprimé et **aucune question n'est posée**. Sinon, le fichier est appliqué quand même et l'assistant de premier démarrage reste ouvert : enrôlement du TOTP par identifiant et mot de passe si `admin` est présent, code d'enrôlement affiché sur la console sinon.
 
 Pour ne pas laisser la phrase de passe dans la configuration de la VM, il faut retirer ce paramètre après le premier démarrage (vSphere Client › Modifier les paramètres › Paramètres avancés).

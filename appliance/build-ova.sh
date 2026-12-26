@@ -2,7 +2,9 @@
 # Construit l'OVA de l'appliance kastel et le fichier de mise à jour .kastel.
 #
 # Système : Debian 13 « trixie » par mmdebstrap en mode unshare (sans root), noyau linux-image-amd64, open-vm-tools,
-# Python 3 et les paquets Debian du contrôleur (fastapi, uvicorn, pyvmomi, cryptography, httpx, jwt, qrcode),
+# Python 3 et les paquets Debian du contrôleur (fastapi, uvicorn, pyvmomi, cryptography, httpx, jwt, qrcode), login
+# (/bin/login, plus « Essential » en Debian 13 : sans lui la console refuse toute connexion), sudo
+# (compte console kastel-ops, droit limité à /usr/sbin/kastel-ctl),
 # outils de montage des points (fuse3, ntfs-3g, xfsprogs, e2fsprogs, dmsetup), client NFS, nftables,
 # systemd-networkd ; moteur Rust « kastel » (engine/, compilé en release) dans /usr/bin. Disque GPT : ESP (GRUB EFI
 # autonome) + racine ext4 remplie par « mke2fs -d » ; image convertie en VMDK streamOptimized ; OVF avec propriétés.
@@ -60,7 +62,7 @@ ROOTUUID="$(cat /proc/sys/kernel/random/uuid)"
 PAQUETS=linux-image-amd64,systemd-sysv,systemd-resolved,udev,dbus,open-vm-tools,python3-fastapi,python3-uvicorn,\
 python3-pyvmomi,python3-cryptography,python3-httpx,python3-jwt,python3-qrcode,ca-certificates,\
 nftables,iproute2,iputils-ping,iputils-arping,less,nano,e2fsprogs,xfsprogs,ntfs-3g,dmsetup,fuse3,nfs-common,\
-util-linux,initramfs-tools,zstd,passwd,systemd-timesyncd,sqlite3,openssh-server,lsof,curl,python3-pydantic,python3-yaml
+util-linux,initramfs-tools,zstd,passwd,login,sudo,systemd-timesyncd,sqlite3,openssh-server,lsof,curl,python3-pydantic,python3-yaml,python3-ldap3
 TMPDIR="$W" mmdebstrap --mode=unshare --variant=apt --components=main --include="$PAQUETS" \
   --customize-hook="mkdir -p \"\$1/opt/kastel/versions/$V\" \"\$1/usr/lib/kastel\"" \
   --customize-hook="copy-in $W/stage/kastel /opt/kastel/versions/$V" \

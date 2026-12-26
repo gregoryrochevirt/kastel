@@ -1,5 +1,78 @@
 # Journal des versions
 
+## 0.2.0 — 2026-12-26
+
+Accès administrateur aligné sur la règle commune des appliances (kstore 1.7.4 pour référence).
+
+- Propriétés OVF en français et en anglais (`ovf:msgid` + `<Strings xml:lang="en-US">`), catégories Système
+  (`kastel.hostname`, `kastel.ntp`), Réseau (`kastel.ip`, `gateway`, `dns`, `domain`), Compte administrateur
+  (`kastel.admin_user`, défaut `kastel-admin` ; `kastel.admin_password`, masqué ; `kastel.admin_totp`, booléen,
+  décoché), Maintenance (`kastel.ssh_key`). `kastel.enroll_code` est retiré : mot de passe vide = code d'enrôlement.
+- Compte de l'OVF créé une seule fois au premier démarrage : sans double authentification, connexion par mot de
+  passe seul ; avec, la première connexion (identifiant + mot de passe) affiche le QR code. Mot de passe de moins de
+  12 caractères ou identifiant invalide : refus affiché sur la console, code d'enrôlement à la place.
+- Double authentification facultative : case « Activer la double authentification (TOTP) » dans l'assistant (cochée
+  d'office), `totp_enabled` à `POST /api/v1/setup`, `totp` dans `GET /api/v1/me` et `GET /api/v1/users` ; un compte
+  sans double authentification confirme les opérations destructives par son mot de passe. Connexion en deux temps :
+  le champ du code n'apparaît que si le compte en a un.
+- Écran « Activer la double authentification » : QR code SVG du serveur (obligatoire, plus de retour sans QR), secret
+  par groupes de 4, URI repliée.
+- Identifiant `^[a-z][a-z0-9_-]{2,31}$` partout (assistant, comptes, fichier de configuration) : le point n'est plus
+  admis. Code d'enrôlement au format `XXXX-XXXX-XXXX-XXXX`.
+- Messages communs (identifiant ou code refusé, code à saisir, code incorrect, trop d'échecs, code d'enrôlement
+  incorrect, compte existant, session d'enrôlement expirée), traduits.
+- Console : bannière FR/EN `/etc/issue.d/kastel.issue` (version, adresse, empreinte du certificat, compte, code
+  d'enrôlement, procédure de mot de passe oublié), réécrite au démarrage, à l'enrôlement et par `reset-admin`.
+- Compte console `kastel-ops` (mot de passe administrateur de l'OVF, pas de SSH, `sudo` limité à
+  `/usr/sbin/kastel-ctl`), commande `/usr/sbin/kastel-ctl` ; `kastel-ctl reset-admin` (comptes administrateurs
+  supprimés, sessions fermées, nouveau code, audit `admin.reset`) et `kastel-ctl issue`. Paquets `sudo` et `login`
+  ajoutés à l'OVA (`/bin/login` n'est plus « Essential » en Debian 13 : la console 0.1.0 refusait toute connexion).
+- Fichier de configuration : un `admin` sans TOTP est enrôlé à la première connexion (identifiant + mot de passe,
+  QR code) ; un compte déjà sans double authentification le reste quand le fichier est réappliqué.
+- Mise à jour depuis 0.1.0 par fichier `.kastel` : les comptes existants (avec TOTP) ne changent pas ; la commande
+  `kastel-ctl` et le compte `kastel-ops` sont créés au redémarrage suivant, mais l'image 0.1.0 n'a pas `sudo` et le
+  compte reste verrouillé : le secours par la console demande l'OVA 0.2.0.
+
+Administration alignée sur la règle commune des applis locales (`docs/socle-administration-applis.md`) :
+
+- Menu « Administration » dans l'ordre commun : Accès & sécurité, Réglages, Système, Mises à jour, Configuration,
+  Alertes, Journaux, Journal d'audit, Ports, À propos. Alertes et Journal d'audit quittent le groupe « Suivi » ;
+  Sessions rejoint « Vue d'ensemble ». La liste des alertes reste lisible par tout rôle (acquitter : opérateur), le
+  réglage des e-mails est réservé aux administrateurs.
+- Connexion Active Directory (LDAPS ou LDAP + StartTLS, `ldap3`, plusieurs serveurs, certificat d'autorité PEM,
+  compte de liaison chiffré en base, groupes imbriqués → rôles, bouton Tester). Un compte local de même nom reste
+  prioritaire (secours) ; une session AD tombe si l'AD est désactivé ou si les groupes ne donnent plus de rôle ;
+  les opérations destructives se confirment par le mot de passe AD. Paquet `python3-ldap3` ajouté à l'OVA.
+- Accès & sécurité : cartes Méthodes d'accès, Keycloak (OIDC) avec Tester, Active Directory, Comptes locaux (colonne
+  TOTP, Réinitialiser le TOTP), Jetons d'API, Accès SSH de maintenance (clés posées par l'OVF : type, empreinte,
+  commentaire), puis le plugin du vSphere Client (déplacé depuis Réglages).
+- Alertes par e-mail : relais SMTP, Gmail, Microsoft 365, Outlook.com (STARTTLS, TLS implicite ou sans
+  chiffrement), compte et mot de passe chiffré, expéditeur, destinataires, niveau minimal, e-mail d'essai ; chaque
+  alerte nouvelle est envoyée en tâche de fond. OAuth 2.0 et rapport programmé : pas dans cette version.
+- Page Système : machine (système, version, en service depuis, charge, mémoire, heure synchronisée ou non, fuseau,
+  NTP), réglages de la machine (nom d'hôte, fuseau, NTP), réseau de management, certificat HTTPS (sujet, émetteur,
+  validité, empreinte ; import PEM + clé, régénération de l'autosigné), alimentation (redémarrer, éteindre, avec
+  ré-authentification, refusé pendant une session). Les valeurs posées dans l'interface ou par le fichier de
+  configuration priment désormais sur les propriétés OVF au démarrage suivant.
+- Page Mises à jour à part : version installée, dernière version publiée (bouton Vérifier, releases GitHub),
+  dépôt du fichier `.kastel`.
+- Page Journaux : serveur syslog distant (déplacé depuis Réglages), message d'essai, paquet de logs pour le support
+  (tar.gz sans aucun secret).
+- Mon compte (menu utilisateur) : identifiant, rôle, méthode ; compte local : changer le mot de passe, activer ou
+  désactiver la double authentification (QR code).
+- Assistant de premier démarrage : étapes Machine (nom d'hôte, fuseau, NTP) et Accès centralisé (Keycloak / AD),
+  toutes deux facultatives (« Passer »).
+- API `/api/v1` commune : `GET /api/v1/access`, `PUT /access/oidc`, `POST /access/oidc/test`, `PUT /access/ad`,
+  `POST /access/ad/test`, `GET|POST /access/local`, `DELETE /access/local/{user}`, `POST /access/local/{user}/totp`,
+  `GET|POST /access/tokens`, `DELETE /access/tokens/{id}`, `POST /api/v1/auth/login|logout`, `/api/v1/me/password`,
+  `/api/v1/me/totp/start|enable|disable`, `PUT /system/host|network|tls`, `POST /system/tls/selfsigned`,
+  `POST /system/power`, `GET /api/v1/updates`, `POST /updates/check|upload`, `GET|PUT /api/v1/alerts/email`,
+  `PUT /api/v1/alerts`, `POST /alerts/test`, `GET|PUT /api/v1/logs/syslog`, `POST /logs/syslog/test`,
+  `GET /logs/bundle`. Les anciens chemins (`/api/v1/users`, `/tokens`, `/settings/oidc`, `/settings/syslog`,
+  `/system/update`, `/auth/login`) restent servis.
+- Mise à jour depuis 0.1.0 par fichier `.kastel` : l'image 0.1.0 n'a pas `python3-ldap3` ; la connexion AD demande
+  l'OVA 0.2.0 (le reste fonctionne).
+
 ## 0.1.0 — 2026-12-25
 
 Première version (MVP de l'étude, section 6).

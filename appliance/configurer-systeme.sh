@@ -15,6 +15,7 @@ systemctl enable kastel.service kastel-premier.service kastel-maj.path systemd-n
 # SSH de maintenance : actif seulement si une clé est donnée au déploiement (propriété kastel.ssh_key)
 systemctl disable ssh.service ssh.socket 2>/dev/null || true
 sed -i 's/^#\?PasswordAuthentication.*/PasswordAuthentication no/; s/^#\?PermitRootLogin.*/PermitRootLogin prohibit-password/' /etc/ssh/sshd_config
+printf '\n# compte console kastel-ops : console de la VM seulement\nDenyUsers kastel-ops\n' >> /etc/ssh/sshd_config
 rm -f /etc/ssh/ssh_host_*
 ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
 # copie du resolv.conf de la machine de construction gardée par systemd-resolved à son installation : jamais livrée
@@ -29,10 +30,21 @@ printf 'UUID=%s / ext4 errors=remount-ro 0 1\n' "$ROOTUUID" > /etc/fstab
 echo Europe/Paris > /etc/timezone
 ln -sf /usr/share/zoneinfo/Europe/Paris /etc/localtime
 passwd -l root
+# compte console de secours (règle commune des appliances) : verrouillé jusqu'au premier démarrage, où il prend le
+# mot de passe administrateur de l'OVF ; sudo limité à /usr/sbin/kastel-ctl ; jamais de mot de passe par SSH
+printf '#!/bin/sh\n# kastel-ctl : commandes d'"'"'administration de l'"'"'appliance (console : sudo kastel-ctl ...)\nPYTHONPATH=/opt/kastel/courant exec /usr/bin/python3 -m kastel.cli "$@"\n' > /usr/sbin/kastel-ctl
+chmod 755 /usr/sbin/kastel-ctl
+useradd -m -s /bin/bash -c 'kastel console' kastel-ops
+passwd -l kastel-ops
+printf 'kastel-ops ALL=(root) /usr/sbin/kastel-ctl\n' > /etc/sudoers.d/kastel-ops
+chmod 440 /etc/sudoers.d/kastel-ops
+visudo -cf /etc/sudoers.d/kastel-ops
 # première carte : management ; la seconde (réseau de test isolé) reste sans adresse, pilotée par kastel
 printf '[Match]\nName=ens192\n\n[Network]\nDHCP=ipv4\n' > /etc/systemd/network/10-kastel.network
 printf '[Match]\nName=ens224\n\n[Link]\nRequiredForOnline=no\n\n[Network]\nLinkLocalAddressing=ipv6\nIPv6AcceptRA=no\n' > /etc/systemd/network/20-kastel-test.network
-printf '\nkastel %s\nAdministration : https://\\4/\n\n' "$V" > /etc/issue
+printf '\n' > /etc/issue
+mkdir -p /etc/issue.d
+printf '\nkastel %s\nAdministration : https://\\4/\n\n' "$V" > /etc/issue.d/kastel.issue
 # modules : nbd/loop pour les points, fuse pour le moteur
 printf 'loop\nfuse\ndm_mod\n' > /etc/modules-load.d/kastel.conf
 rm -f /var/lib/dbus/machine-id

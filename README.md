@@ -9,7 +9,7 @@
 can be booted automatically on an isolated network to prove it is restorable: kastel shows the **proven RPO** next to
 the nominal one.
 
-Version **0.1.0** — licence **AGPL-3.0-or-later** (see `LICENSE`). Name homonym: the KASTEL research institute of the
+Version **0.2.0** — licence **AGPL-3.0-or-later** (see `LICENSE`). Name homonym: the KASTEL research institute of the
 Karlsruhe Institute of Technology, unrelated.
 
 ## Screenshots
@@ -29,7 +29,7 @@ Taken from a demo instance with sample data (light and dark themes, English and 
 | ![About](docs/screenshots/about-light-fr.png) | |
 | **About** (French UI): version, authors, licence and source code. | |
 
-## Features (0.1)
+## Features (0.2)
 
 - **VM backup**: snapshot with VMware Tools quiescing, Changed Block Tracking, incremental-forever; the frozen disk
   is hot-added read-only to the appliance (no VDDK, see below).
@@ -46,9 +46,15 @@ Taken from a demo instance with sample data (light and dark themes, English and 
   Windows, keep / overwrite / skip).
 - **Automatic restore test**: restore on an isolated port group (refused if it has an uplink), wait for VMware
   Tools, ping the guest from the appliance's isolated NIC, delete the test VM, mark the point *verified*.
-- **Security**: HTTPS, local accounts with mandatory TOTP, OIDC (PKCE), named API tokens, 3 roles (reader /
-  operator / admin), SHA-256 hash-chained audit log forwarded to syslog (RFC 5424), secrets encrypted at rest,
-  pinned vCenter certificate.
+- **Security**: HTTPS, sign-in through Keycloak / OIDC (PKCE), **Active Directory (LDAPS, nested groups → roles)**
+  or local fallback accounts with optional TOTP two-factor authentication (QR code), named API tokens, 3 roles
+  (reader / operator / admin), SHA-256 hash-chained audit log forwarded to syslog (RFC 5424), secrets encrypted at
+  rest, pinned vCenter certificate.
+- **Administration** shared with the other appliances: Access & security, Settings, System (host name, time zone,
+  NTP, management network, HTTPS certificate import / self-signed regeneration, restart / shut down), Updates,
+  Configuration, Alerts (**alert e-mails** through an SMTP relay, Gmail, Microsoft 365 or Outlook.com, test e-mail),
+  Logs (remote syslog, support bundle), Audit log, Ports, About; *My account* to change one's password and turn
+  two-factor authentication on or off.
 - **Single configuration file** (`format: kastel-config`), JSON schema in
   [docs/kastel-config.schema.json](docs/kastel-config.schema.json): export, diff, apply, zero-touch first boot.
 - **vSphere Client remote plugin** served by the appliance (see [docs/plugin-vcenter.md](docs/plugin-vcenter.md)).
@@ -94,12 +100,38 @@ Full table, one diagram per deployment layout and ready-to-copy firewall rules: 
 ## Install
 
 1. Deploy `kastel-<version>.ova` on an ESXi host that sees the datastores of the VMs to protect. NIC 1: management
-   network; NIC 2: an **isolated** port group (no uplink) for restore tests. OVF properties: host name, IP/prefix
-   (empty = DHCP), gateway, DNS, NTP, optional enrolment code and SSH key.
-2. Open `https://<address>/`; the console shows the certificate fingerprint and the enrolment code. The wizard
-   creates the first administrator (password + TOTP).
-3. Add the vCenter (certificate fingerprint pinned, optional datacenter scope), an NFS repository, SLAs and their
+   network; NIC 2: an **isolated** port group (no uplink) for restore tests.
+2. OVF properties (labels in English or French, following the vSphere Client language):
+
+   | Category | Key | Default |
+   |---|---|---|
+   | System | `kastel.hostname`, `kastel.ntp` | empty (appliance name; DHCP or Debian NTP servers) |
+   | Network | `kastel.ip` (address/prefix, empty = DHCP), `kastel.gateway`, `kastel.dns`, `kastel.domain` | empty |
+   | Administrator account | `kastel.admin_user` | `kastel-admin` |
+   | | `kastel.admin_password` (at least 12 characters; empty = enrolment code on the console) | empty |
+   | | `kastel.admin_totp` (two-factor authentication) | unchecked |
+   | Maintenance | `kastel.ssh_key` (root, key only; empty = SSH closed) | empty |
+
+3. Open `https://<address>/` (the console shows the address and the certificate fingerprint):
+   - password given, TOTP unchecked: sign in with the user name and password;
+   - password given, TOTP checked: sign in with the user name and password, scan the QR code (the secret is shown
+     below it), enter the 6-digit code; every later sign-in asks for the code;
+   - password empty: enter the enrolment code shown on the console, choose the user name and password, keep or
+     clear "Enable two-factor authentication (TOTP)".
+4. Add the vCenter (certificate fingerprint pinned, optional datacenter scope), an NFS repository, SLAs and their
    assignments — or provide everything in one `kastel-config` file at deployment (`guestinfo.kastel.config`).
+
+Changing `kastel.admin_password` in the vApp options later has no effect: the account is created once.
+
+### Forgotten password
+
+1. Open the VM console and sign in with the console account `kastel-ops` (it takes the OVF administrator password
+   at first boot; it cannot sign in over SSH and may only run `kastel-ctl` with sudo).
+2. Run `sudo kastel-ctl reset-admin`: the administrator password and TOTP secret are removed, open sessions are
+   closed, a new enrolment code is written to the console banner and printed.
+3. Open `https://<address>/` and create the account again with the enrolment code.
+
+Root stays locked; there is no hidden access.
 
 User documentation (French): [docs/installation.md](docs/installation.md), [docs/utilisation.md](docs/utilisation.md),
 [docs/fichier-configuration.md](docs/fichier-configuration.md), [docs/plugin-vcenter.md](docs/plugin-vcenter.md).
@@ -117,7 +149,7 @@ kastel --repo /mnt/depot --passphrase-file pass.txt mount --vm <uuid> --point <i
 ## Build
 
 ```sh
-appliance/build-ova.sh 0.1.0        # dist/kastel-0.1.0.ova, dist/kastel-0.1.0.kastel (update file), SHA256SUMS
+appliance/build-ova.sh 0.2.0        # dist/kastel-0.2.0.ova, dist/kastel-0.2.0.kastel (update file), SHA256SUMS
 cd server && python3 -m pytest tests -q
 cd engine && cargo test --release
 python3 tools/i18n/build-en.py      # static/i18n/en.json from tools/i18n/en.tsv (UI) and en-server.tsv (server messages)
@@ -126,12 +158,17 @@ python3 tools/i18n-check.py         # fails on any untranslated UI text, uncover
 
 Host packages: mmdebstrap, uidmap, e2fsprogs, fdisk, mtools, grub-efi-amd64-bin, qemu-utils, cargo, Node.js.
 
-## Limits of 0.1
+## Limits of 0.2
 
 - vSphere only; the appliance must see the VM datastores (hot-add); no NBD transport.
 - LVM thin, cache and RAID volumes, BitLocker and dynamic Windows disks are not browsable.
 - The service runs as root (NFS, FUSE, loop and device-mapper mounts, addresses on the test NIC).
 - REST calls to vCenter (tags) verify the pinned fingerprint before connecting, not on every request.
+- The console account `kastel-ops` stays locked when the administrator account is created with the enrolment code
+  (empty OVF password): the recovery procedure then needs a redeployment or the root SSH key.
+- Alert e-mails: password authentication only (app password for Gmail / Microsoft 365), no OAuth 2.0, no scheduled
+  report yet.
+- Updates: uploaded `.kastel` file only (the *Check* button reads the latest GitHub release; no automatic download).
 
 Changes (French): [CHANGELOG.md](CHANGELOG.md).
 

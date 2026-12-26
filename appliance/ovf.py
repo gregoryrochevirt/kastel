@@ -7,37 +7,71 @@ import argparse
 import os
 from xml.sax.saxutils import escape
 
-PROPS = [  # clé, qualificatifs, mot de passe, libellé, description, catégorie
-    ('kastel.hostname', 'MaxLen(253)', False, 'Nom d\'hôte',
-     'Nom d\'hôte (FQDN conseillé) ; il figure aussi dans le certificat du serveur.', 'Réseau'),
-    ('kastel.ip', 'MaxLen(43)', False, 'Adresse IPv4 / préfixe', 'Exemple : 198.51.100.20/24. Vide : DHCP.',
-     'Réseau'),
-    ('kastel.gateway', 'MaxLen(39)', False, 'Passerelle', 'Passerelle par défaut (adresse statique).', 'Réseau'),
-    ('kastel.dns', 'MaxLen(255)', False, 'Serveurs DNS', 'Adresses séparées par des virgules.', 'Réseau'),
-    ('kastel.domain', 'MaxLen(253)', False, 'Domaine de recherche', 'Domaine DNS de recherche.', 'Réseau'),
-    ('kastel.ntp', 'MaxLen(255)', False, 'Serveurs NTP', 'Noms ou adresses séparés par des virgules.', 'Réseau'),
-    ('kastel.enroll_code', 'MaxLen(64)', True, 'Code d\'enrôlement (facultatif)',
-     'Code demandé par l\'assistant de premier démarrage (création du compte administrateur). Vide : un code est '
-     'tiré au hasard et affiché sur la console de la VM.', 'Appliance'),
-    ('kastel.ssh_key', 'MaxLen(2000)', False, 'Clé SSH de maintenance (facultatif)',
-     'Clé publique autorisée pour root (SSH par clé uniquement). Vide : SSH fermé.', 'Appliance'),
+# Règle commune des appliances (docs du workspace, socle-appliances-acces-admin.md § 1) : catégories Système,
+# Réseau, Compte administrateur, puis les propriétés propres à kastel (Maintenance). Textes français, traduits en
+# anglais par <Strings xml:lang="en-US"> (ovf:msgid), type OVF écrit depuis le tableau.
+PROPS = [  # clé, type, valeur, qualificatifs, mot de passe, libellé, description, catégorie, libellé EN, description EN, cat. EN
+    ('kastel.hostname', 'string', '', 'MaxLen(253)', False, 'Nom d\'hôte',
+     'Nom d\'hôte (FQDN conseillé) ; il figure aussi dans le certificat du serveur.', 'Système',
+     'Host name', 'Host name (FQDN recommended); it is also included in the server certificate.', 'System'),
+    ('kastel.ntp', 'string', '', 'MaxLen(255)', False, 'Serveurs NTP', 'Noms ou adresses séparés par des virgules.',
+     'Système', 'NTP servers', 'Comma-separated names or addresses.', 'System'),
+    ('kastel.ip', 'string', '', 'MaxLen(43)', False, 'Adresse IPv4 / préfixe',
+     'Exemple : 192.0.2.20/24. Vide : DHCP.', 'Réseau',
+     'IPv4 address / prefix', 'Example: 192.0.2.20/24. Empty: DHCP.', 'Network'),
+    ('kastel.gateway', 'string', '', 'MaxLen(39)', False, 'Passerelle', 'Passerelle par défaut (adresse statique).',
+     'Réseau', 'Gateway', 'Default gateway (static address).', 'Network'),
+    ('kastel.dns', 'string', '', 'MaxLen(255)', False, 'Serveurs DNS', 'Adresses séparées par des virgules.', 'Réseau',
+     'DNS servers', 'Comma-separated addresses.', 'Network'),
+    ('kastel.domain', 'string', '', 'MaxLen(253)', False, 'Domaine de recherche', 'Domaine DNS de recherche.', 'Réseau',
+     'Search domain', 'DNS search domain.', 'Network'),
+    ('kastel.admin_user', 'string', 'kastel-admin', 'MinLen(3),MaxLen(32)', False, 'Identifiant administrateur',
+     'Compte de l\'interface d\'administration https://<adresse>/ : minuscules, 3 à 32 caractères, lettre en tête, '
+     'puis lettres, chiffres, « _ » ou « - ».', 'Compte administrateur',
+     'Administrator username',
+     'Account of the administration interface https://<address>/: lowercase, 3 to 32 characters, starting with a '
+     'letter, then letters, digits, "_" or "-".', 'Administrator account'),
+    ('kastel.admin_password', 'string', '', 'MaxLen(200)', True, 'Mot de passe administrateur',
+     '12 caractères minimum. Vide : un code d\'enrôlement est affiché sur la console de la VM.',
+     'Compte administrateur', 'Administrator password',
+     'At least 12 characters. Empty: an enrolment code is shown on the VM console.', 'Administrator account'),
+    ('kastel.admin_totp', 'boolean', 'false', '', False, 'Activer la double authentification (TOTP)',
+     'Cochée : la première connexion demande d\'enregistrer une application d\'authentification (QR code), puis '
+     'chaque connexion demande le code à 6 chiffres.', 'Compte administrateur',
+     'Enable two-factor authentication (TOTP)',
+     'Checked: the first sign-in asks to register an authenticator app (QR code), then every sign-in asks for the '
+     '6-digit code.', 'Administrator account'),
+    ('kastel.ssh_key', 'string', '', 'MaxLen(2000)', False, 'Clé SSH de maintenance (facultatif)',
+     'Clé publique autorisée pour root (SSH par clé uniquement). Vide : SSH fermé.', 'Maintenance',
+     'Maintenance SSH key (optional)', 'Public key allowed for root (key-only SSH). Empty: SSH closed.',
+     'Maintenance'),
 ]
 
 
+def _msg(identifiant: str, texte: str) -> str:
+    return f' ovf:msgid="{identifiant}">{escape(texte)}'
+
+
 def ovf(v: str, vmdk: str, taille: int, cap: int) -> str:
-    props, cat = [], None
-    for cle, qual, mdp, lib, desc, c in PROPS:
+    props, en, cat = [], [], None
+    for i, (cle, typ, val, qual, mdp, lib, desc, c, lib_en, desc_en, c_en) in enumerate(PROPS):
         if c != cat:
-            props.append(f'      <Category>{escape(c)}</Category>')
+            props.append(f'      <Category ovf:msgid="cat.{i}">{escape(c)}</Category>')
+            en.append(f'    <Msg ovf:msgid="cat.{i}">{escape(c_en)}</Msg>')
             cat = c
         q = f' ovf:qualifiers="{qual}"' if qual else ''
         pw = ' ovf:password="true"' if mdp else ''
-        props.append(f'      <Property ovf:key="{cle}" ovf:type="string" ovf:userConfigurable="true" ovf:value=""{q}{pw}>\n'
-                     f'        <Label>{escape(lib)}</Label>\n        <Description>{escape(desc)}</Description>\n'
+        props.append(f'      <Property ovf:key="{cle}" ovf:type="{typ}" ovf:userConfigurable="true" '
+                     f'ovf:value="{escape(val)}"{q}{pw}>\n'
+                     f'        <Label{_msg(cle + ".label", lib)}</Label>\n'
+                     f'        <Description{_msg(cle + ".description", desc)}</Description>\n'
                      '      </Property>')
+        en.append(f'    <Msg ovf:msgid="{cle}.label">{escape(lib_en)}</Msg>')
+        en.append(f'    <Msg ovf:msgid="{cle}.description">{escape(desc_en)}</Msg>')
+    chaines = '\n'.join(en)
     p = '\n'.join(props)
     return f'''<?xml version="1.0" encoding="UTF-8"?>
-<Envelope xmlns="http://schemas.dmtf.org/ovf/envelope/1" xmlns:ovf="http://schemas.dmtf.org/ovf/envelope/1"
+<Envelope xml:lang="fr-FR" xmlns="http://schemas.dmtf.org/ovf/envelope/1" xmlns:ovf="http://schemas.dmtf.org/ovf/envelope/1"
  xmlns:rasd="http://schemas.dmtf.org/wbem/wscim/1/cim-schema/2/CIM_ResourceAllocationSettingData"
  xmlns:vssd="http://schemas.dmtf.org/wbem/wscim/1/cim-schema/2/CIM_VirtualSystemSettingData"
  xmlns:vmw="http://www.vmware.com/schema/ovf" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
@@ -95,6 +129,9 @@ def ovf(v: str, vmdk: str, taille: int, cap: int) -> str:
       <vmw:ExtraConfig ovf:required="false" vmw:key="disk.EnableUUID" vmw:value="TRUE"/>
     </VirtualHardwareSection>
   </VirtualSystem>
+  <Strings xml:lang="en-US">
+{chaines}
+  </Strings>
 </Envelope>
 '''
 

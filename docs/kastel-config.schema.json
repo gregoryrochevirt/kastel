@@ -2,11 +2,11 @@
   "$defs": {
     "Admin": {
       "additionalProperties": false,
-      "description": "Premier compte administrateur local (TOTP : secrets.totp.<username>, sinon enrôlé par l'assistant).",
+      "description": "Premier compte administrateur local (TOTP : secrets.totp.<username> ; sinon enrôlé à la première connexion\npar son identifiant et son mot de passe, QR code).",
       "properties": {
         "username": {
           "default": "kastel-admin",
-          "pattern": "^[a-z][a-z0-9_.-]{2,31}$",
+          "pattern": "^[a-z][a-z0-9_-]{2,31}$",
           "title": "Username",
           "type": "string"
         },
@@ -123,7 +123,7 @@
       "additionalProperties": false,
       "properties": {
         "username": {
-          "pattern": "^[a-z][a-z0-9_.-]{2,31}$",
+          "pattern": "^[a-z][a-z0-9_-]{2,31}$",
           "title": "Username",
           "type": "string"
         },

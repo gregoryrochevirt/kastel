@@ -66,9 +66,7 @@ clone-ticket refusé par vCenter ({}) : {}	clone ticket refused by vCenter ({}):
 clé en double : {}	duplicate key: {}
 clé en double : {} (ligne {})	duplicate key: {} (line {})
 clé locale {} invalide	invalid local key {}
-code TOTP invalide	invalid TOTP code
 code TOTP requis pour une opération destructive	TOTP code required for a destructive operation
-code d'enrôlement invalide (affiché sur la console de la VM)	invalid enrolment code (shown on the VM console)
 commande invitée {} : délai dépassé	guest command {}: timed out
 compte existant	account already exists
 compte local supprimé ou désactivé	local account deleted or disabled
@@ -101,7 +99,6 @@ détachement de {}	detaching {}
 détachement impossible : {}	detach failed: {}
 emplacement d'origine inconnu pour ce volume : indiquer le dossier de destination	original location unknown for this volume: enter the destination folder
 empreinte de {} incorrecte	wrong checksum for {}
-enrôlement déjà terminé	enrolment already completed
 envoi vers l'invité refusé ({})	upload to the guest refused ({})
 erreur dans l'invité : {}	error in the guest: {}
 extraction dans l'invité en échec (code {})	extraction in the guest failed (code {})
@@ -123,7 +120,6 @@ id_token refusé : {}	id_token rejected: {}
 identifiant d'objet vSphere invalide	invalid vSphere object identifier
 identifiants de l'invité absents (session relancée après un redémarrage : la refaire)	guest credentials missing (session resumed after a restart: run it again)
 identifiants de l'invité refusés	guest credentials refused
-identifiants ou code TOTP invalides	invalid credentials or TOTP code
 identifiants refusés par {}	credentials refused by {}
 impossible de supprimer son propre compte	cannot delete your own account
 index des fichiers du point…	indexing the point's files…
@@ -219,7 +215,6 @@ suppression du snapshot	deleting the snapshot
 suppression du snapshot d'activation	deleting the enabling snapshot
 suppression refusée : {} n'est pas une VM de test kastel	deletion refused: {} is not a kastel test VM
 synchronisation des étiquettes {}	tag synchronisation {}
-trop d'échecs : réessayer dans 5 minutes	too many failures: try again in 5 minutes
 type de fichier interdit dans l'archive : {}	forbidden file type in the archive: {}
 type de session inconnu : {}	unknown session type: {}
 un SLA de ce nom existe	an SLA with this name exists
@@ -319,3 +314,56 @@ ecraser	overwrite
 ignorer	skip if identical
 texte de la licence absent	license text missing
 adresse du code source : URL https attendue	source code address: https URL expected
+mot de passe du compte requis pour une opération destructive	account password required for a destructive operation
+Identifiant, mot de passe ou code refusé.	Invalid user name, password or code.
+Saisir le code à 6 chiffres de l'application d'authentification.	Enter the 6-digit code from the authenticator app.
+Code incorrect : vérifier l'heure du téléphone, puis réessayer.	Incorrect code: check the phone's clock, then try again.
+Trop d'échecs : réessayer dans 5 minutes.	Too many failed attempts: try again in 5 minutes.
+Code d'enrôlement incorrect (affiché sur la console de la VM).	Incorrect enrolment code (shown on the VM console).
+Le compte administrateur existe déjà.	The administrator account already exists.
+Session d'enrôlement expirée : recommencer.	Enrolment session expired: start again.
+Identifiant : 3 à 32 caractères, minuscule en tête, puis minuscules, chiffres, « _ » ou « - ».	User name: 3 to 32 characters, lowercase letter first, then lowercase letters, digits, "_" or "-".
+Mot de passe : 12 caractères minimum.	Password: at least 12 characters.
+mot de passe du compte de liaison AD absent	AD bind account password missing
+compte de liaison AD refusé par l'annuaire	AD bind account refused by the directory
+renseigner serveur, base de recherche et compte de liaison puis enregistrer	fill in server, search base and bind account, then save
+mot de passe du compte de liaison non enregistré	bind account password not saved
+compte de liaison refusé par l'annuaire (DN/UPN ou mot de passe)	bind account refused by the directory (DN/UPN or password)
+serveur invalide : {} (ldaps://dc01.exemple.lan:636)	invalid server: {} (ldaps://dc01.example.lan:636)
+serveurs : 10 au plus	servers: 10 at most
+{} : trop long	{}: too long
+attribut de l'identifiant : sAMAccountName, userPrincipalName, uid ou mail	username attribute: sAMAccountName, userPrincipalName, uid or mail
+certificat de l'autorité : PEM attendu	certificate authority: PEM expected
+serveur, base de recherche et compte de liaison obligatoires pour activer l'AD	server, search base and bind account required to enable AD
+mot de passe du compte de liaison manquant	bind account password missing
+au moins un groupe autorisé	at least one authorised group
+envoi refusé : {}	sending refused: {}
+destinataire invalide	invalid recipient
+serveur d'envoi inconnu	unknown mail provider
+serveur SMTP invalide	invalid SMTP server
+chiffrement : starttls, tls ou none	encryption: starttls, tls or none
+expéditeur : adresse e-mail attendue	sender: e-mail address expected
+destinataire invalide : {}	invalid recipient: {}
+niveau : info, warning ou error	level: info, warning or error
+serveur, expéditeur et au moins un destinataire obligatoires pour activer l'envoi	server, sender and at least one recipient required to enable sending
+serveur, expéditeur et destinataires à renseigner	server, sender and recipients must be filled in
+réservé aux comptes locaux (le mot de passe d'un compte OIDC ou AD se change dans l'annuaire)	local accounts only (the password of an OIDC or AD account is changed in the directory)
+Mot de passe actuel incorrect.	Current password is wrong.
+double authentification déjà active	two-factor authentication already enabled
+double authentification déjà inactive	two-factor authentication already disabled
+émetteur OIDC non renseigné	OIDC issuer not set
+compte inconnu	unknown account
+aucun groupe AD donnant accès à kastel ({})	no AD group granting access to kastel ({})
+fuseau horaire inconnu : {}	unknown time zone: {}
+serveur NTP invalide : {}	invalid NTP server: {}
+mode : dhcp ou static	mode: dhcp or static
+préfixe manquant (ex. 192.0.2.20/24)	missing prefix (e.g. 192.0.2.20/24)
+adresse invalide : {}	invalid address: {}
+domaine invalide	invalid domain
+certificat ou clé illisible (PEM attendu, clé sans phrase de passe) : {}	unreadable certificate or key (PEM expected, key without passphrase): {}
+la clé privée ne correspond pas au certificat	the private key does not match the certificate
+certificat expiré	certificate expired
+action : reboot ou poweroff	action: reboot or poweroff
+sessions en cours : arrêt refusé	sessions running: shutdown refused
+aucun serveur syslog réglé	no syslog server set
+releases injoignables : {}	releases unreachable: {}

@@ -44,8 +44,8 @@
       const all = q.get('all') === '1';
       const rows = await K.get('/api/v1/alerts' + (all ? '?all=true' : ''));
       el.append(K.pageHead(null, 'Échecs de sauvegarde ou de test, RPO dépassé, dépôt ou vCenter injoignable. Une alerte acquittée réapparaît si le problème revient.',
-        [h('a', { class: 'btn', href: all ? '#/alerts' : '#/alerts?all=1' }, K.icon('list'), all ? 'Alertes en cours' : 'Historique complet')]));
-      el.append(K.card(all ? 'Toutes les alertes' : 'Alertes en cours', K.table([
+        [h('a', { class: 'btn', href: all ? '#/alerts' : '#/alerts?all=1' }, K.icon('list'), all ? 'Problèmes en cours' : 'Historique complet')]));
+      el.append(K.card(all ? 'Toutes les alertes' : 'Problèmes en cours', K.table([
         { label: 'Niveau', render: (a) => K.levelPill(a.level) },
         { label: 'Date', render: (a) => K.date(a.ts) },
         { label: 'Catégorie', render: (a) => K.ALERT_KIND[a.kind] || a.kind },
@@ -55,8 +55,45 @@
           await K.post('/api/v1/alerts/' + a.id + '/ack'); K.loadAlerts(); K.refresh();
         }, 'btn-sm btn-ghost', {}, 'check') : null },
       ], rows, { empty: 'Aucune alerte.' }), null, 'bell'));
+      if (K.can('admin')) el.append(mailCard(await K.get('/api/v1/alerts/email')));
     }
   };
+
+  /* Alertes par e-mail (règle commune § 3.3) : serveur d'envoi, compte, destinataires, niveau, e-mail d'essai. */
+  function mailCard(c) {
+    const en = K.check('Envoyer chaque alerte nouvelle par e-mail', !!c.enabled);
+    const prov = K.select([['relay', K.t('Relais SMTP')], ['gmail', 'Gmail'], ['microsoft365', 'Microsoft 365'], ['outlook', 'Outlook.com']], c.provider || 'relay');
+    const host = K.input({ value: c.host || '', placeholder: 'smtp.exemple.lan' });
+    const port = K.input({ type: 'number', min: 1, max: 65535, value: c.port || 587 });
+    const secu = K.select([['starttls', 'STARTTLS'], ['tls', K.t('TLS implicite (465)')], ['none', K.t('Aucun chiffrement')]], c.security || 'starttls');
+    const user = K.input({ value: c.username || '', autocomplete: 'off' });
+    const pw = K.input({ type: 'password', autocomplete: 'new-password' });
+    const from = K.input({ value: c.sender || '', placeholder: 'kastel@exemple.lan' });
+    const to = K.input({ value: (c.recipients || []).join(', ') });
+    const lvl = K.select([['warning', K.t('avertissements et erreurs')], ['error', K.t('erreurs seulement')], ['info', K.t('toutes')]], c.min_level || 'warning');
+    const relais = h('div', { class: 'form-grid' }, K.field('Serveur SMTP', host), K.field('Port', port), K.field('Chiffrement', secu));
+    const maj = () => { relais.hidden = prov.value !== 'relay'; };
+    prov.addEventListener('change', maj); maj();
+    const essai = K.input({ placeholder: K.t('destinataires enregistrés') });
+    return K.card('Alertes par e-mail', h('form', { class: 'form', onsubmit: async (e) => {
+      e.preventDefault();
+      await K.put('/api/v1/alerts', { enabled: en.input.checked, provider: prov.value, host: host.value.trim(), port: +port.value, security: secu.value,
+        username: user.value.trim(), password: pw.value || null, sender: from.value.trim(), recipients: K.lines(to.value), min_level: lvl.value });
+      K.toast('Envoi des alertes enregistré.', 'ok'); K.refresh();
+    } }, en.el,
+    h('div', { class: 'form-grid' }, K.field('Serveur d\'envoi', prov), K.field('Niveau minimal', lvl)), relais,
+    h('div', { class: 'form-grid' }, K.field('Compte SMTP', user, 'Vide : relais sans authentification.'),
+      K.field('Mot de passe SMTP', pw, c.password_set ? K.t('Enregistré (laisser vide pour le garder)') : K.t('Absent')),
+      K.field('Expéditeur', from), K.field('Destinataires', to, 'Séparés par des virgules (20 au plus).')),
+    c.provider === 'gmail' || c.provider === 'microsoft365' || c.provider === 'outlook' ? K.note('Gmail, Microsoft 365, Outlook.com : mot de passe d\'application (compte avec double authentification) ; OAuth 2.0 non pris en charge dans cette version.', 'info') : null,
+    h('div', { class: 'btn-row' }, h('button', { class: 'btn btn-primary', type: 'submit' }, K.icon('save'), 'Enregistrer')),
+    h('div', { class: 'sep' }),
+    h('div', { class: 'form-grid' }, K.field('E-mail d\'essai à', essai, 'Vide : destinataires enregistrés.')),
+    h('div', { class: 'btn-row' }, K.btn('Envoyer un e-mail d\'essai', async () => {
+      const r = await K.post('/api/v1/alerts/test', { to: essai.value.trim() || null });
+      K.toast(K.t('E-mail d\'essai envoyé à {d} par {s}.', { d: r.recipients.join(', '), s: r.server }), 'ok', 7000);
+    }, '', {}, 'send'))), null, 'mail');
+  }
 
   K.pages.audit = {
     title: 'Journal d\'audit',

@@ -155,11 +155,11 @@ button.tb-user:hover { background: #1b2a32; }
 /* ---------------------------------------------------------------- colonne latérale (sections à la NSX) */
 .sidenav { background: var(--nav); overflow-y: auto; padding: 4px 0 8px; position: sticky; top: var(--bars-h);
   height: calc(100vh - var(--bars-h)); border-right: 1px solid var(--line); }
-/* menu compact : 19 entrées et 6 groupes tiennent sans défilement à 1366×768 (test_menu_tient_sans_defilement) */
+/* menu compact : 21 entrées et 6 groupes tiennent sans défilement à 1366×768 (test_menu_tient_sans_defilement) */
 .nav-group { padding: 0 0 3px; border-bottom: 1px solid var(--line); }
 .nav-group:first-child { padding-top: 0; }
 .nav-group-title { font-size: 11.5px; color: var(--text); font-weight: 600; padding: 6px 14px 1px; letter-spacing: .2px; }
-.nav-item { position: relative; display: flex; align-items: center; gap: 9px; height: 27px; padding: 0 14px; border-radius: 0;
+.nav-item { position: relative; display: flex; align-items: center; gap: 9px; height: 26px; padding: 0 14px; border-radius: 0;
   color: var(--text); font-size: 14px; text-decoration: none; margin: 0; }
 .nav-item:hover { background: var(--hover); color: var(--text-strong); text-decoration: none; }
 .nav-item .ico { color: var(--nav-c); width: 16px; height: 16px; }

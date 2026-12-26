@@ -213,3 +213,8 @@ def alert(level: str, kind: str, target: str, message: str):
         return
     x('INSERT INTO alert(ts, level, kind, target, message) VALUES(?,?,?,?,?)',
       (int(time.time()), level, kind, target, message))
+    try:
+        from . import alertes
+        alertes.notify(level, kind, target, message)
+    except Exception:  # noqa: BLE001 - l'envoi par e-mail ne doit jamais empêcher l'enregistrement de l'alerte
+        pass

@@ -13,6 +13,8 @@ MONTAGES = os.environ.get('KASTEL_MONTAGES', '/srv/kastel/montages')
 TRAVAIL = os.environ.get('KASTEL_TRAVAIL', os.path.join(VAR, 'travail'))
 ENGINE = os.environ.get('KASTEL_ENGINE', '/usr/bin/kastel')
 MAJ = os.path.join(VAR, 'maj')
+# Bannière de la console (agetty ajoute /etc/issue.d/*.issue à /etc/issue)
+ISSUE = os.environ.get('KASTEL_ISSUE', '/etc/issue.d/kastel.issue')
 # Carte réseau de l'appliance branchée sur le groupe de ports isolé des tests de restaurabilité
 def _lab_iface() -> str:
     try:

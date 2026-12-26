@@ -1,5 +1,5 @@
 """Authentification : OIDC (Keycloak ou autre fournisseur, configurable dans l'interface), comptes locaux (scrypt +
-TOTP obligatoire), jetons d'API nominatifs. Rôles (RBAC) : admin > operator > reader.
+TOTP, facultatif pour un compte marqué « totp-off » depuis 0.2.0), jetons d'API nominatifs. Rôles (RBAC) : admin > operator > reader.
 
 - admin    : tout (vCenter, dépôts, SLA, comptes, OIDC, plugin, configuration, suppression de points) ;
 - operator : sauvegardes, restaurations de VM et de fichiers, tests de restaurabilité, affectation des SLA ;
@@ -143,16 +143,16 @@ def otpauth_uri(secret: str, user: str, host: str) -> str:
     return f'otpauth://totp/{label}?secret={secret}&issuer=kastel&algorithm=SHA1&digits=6&period=30'
 
 
-def qr_svg(data: str) -> str | None:
-    try:
-        import qrcode
-        import qrcode.image.svg
-    except ImportError:
-        return None
+def qr_svg(data: str) -> str:
+    """QR code SVG (python3-qrcode, paquet de l'appliance) : toujours fourni avec un secret TOTP ; bibliothèque absente
+    = erreur explicite plutôt qu'un écran sans QR code (règle commune des appliances)."""
+    import qrcode
+    import qrcode.image.svg
     img = qrcode.make(data, image_factory=qrcode.image.svg.SvgPathImage, box_size=8, border=2)
     buf = io.BytesIO()
     img.save(buf)
-    return buf.getvalue().decode()
+    t = buf.getvalue().decode()
+    return t[t.index('<svg'):]
 
 
 # ---------------------------------------------------------------------------------------------- anti-force brute
@@ -166,7 +166,7 @@ def throttle(ip: str):
         l = [t for t in _fails.get(ip, []) if now - t < 300]
         _fails[ip] = l
         if len(l) >= 5:
-            raise HTTPException(429, 'trop d\'échecs : réessayer dans 5 minutes')
+            raise HTTPException(429, MSG_TROP_ESSAIS)
 
 
 def fail(ip: str):
@@ -174,16 +174,77 @@ def fail(ip: str):
         _fails.setdefault(ip, []).append(time.time())
 
 
+# Messages communs des appliances (docs du socle, § 4) : texte français, traduit par l'interface.
+MSG_REFUS = 'Identifiant, mot de passe ou code refusé.'
+MSG_TOTP_REQUIS = 'Saisir le code à 6 chiffres de l\'application d\'authentification.'
+MSG_TOTP_FAUX = 'Code incorrect : vérifier l\'heure du téléphone, puis réessayer.'
+MSG_TROP_ESSAIS = 'Trop d\'échecs : réessayer dans 5 minutes.'
+USER_RE = r'^[a-z][a-z0-9_-]{2,31}$'
+ADMIN_DEFAUT = 'kastel-admin'
+
+
+# Double authentification facultative (0.2.0, règle commune des appliances) : un compte local créé sans TOTP (case
+# « Activer la double authentification » décochée à l'assistant, propriété OVF kastel.admin_totp = false) porte le
+# réglage explicite « totp-off:<compte> ». Sans ce réglage, un compte sans secret TOTP reste refusé.
+def sans_totp(username: str) -> bool:
+    return bool(db.get_setting(f'totp-off:{username}'))
+
+
+def marquer_sans_totp(username: str, off: bool):
+    if off:
+        db.set_setting(f'totp-off:{username}', True)
+        db.delete_secret(f'totp-{username}')
+    else:
+        db.x('DELETE FROM setting WHERE k=?', (f'totp-off:{username}',))
+
+
+def login(username: str, password: str, code: str, ip: str) -> User:
+    """Compte local si l'identifiant en est un, sinon Active Directory (s'il est activé)."""
+    from . import ad
+    if db.one('SELECT 1 FROM local_user WHERE username=?', (username,)) or not ad.enabled():
+        return local_login(username, password, code, ip)
+    throttle(ip)
+    try:
+        nom, groupes = ad.authenticate(username, password)
+    except HTTPException as e:
+        if e.status_code == 401:
+            fail(ip)
+            db.audit(username or '?', ip, 'login.ad', username, result='refusé')
+        raise
+    role = role_from_groups(groupes, ad.cfg())
+    if not role:
+        db.audit(nom, ip, 'login.ad', nom, {'groups': groupes[:50]}, result='refusé (aucun groupe)')
+        raise HTTPException(403, 'aucun groupe AD donnant accès à kastel (' +
+                            ', '.join(sum(ad.cfg()['roles'].values(), [])) + ')')
+    connus = {g.lower() for g in sum(ad.cfg()['roles'].values(), [])}
+    groupes = [g for g in groupes if g.lower() in connus]      # session : seulement les groupes qui donnent un rôle
+    db.audit(nom, ip, 'login.ad', nom, {'role': role})
+    return User(sub=f'ad:{nom}', name=nom, role=role, source='ad', groups=groupes, auth_time=int(time.time()))
+
+
 def local_login(username: str, password: str, code: str, ip: str) -> User:
+    """Mot de passe, puis code TOTP si le compte en a un. Mot de passe juste et code vide : 401 « saisir le code »
+    (l'interface affiche alors le champ du code), sans compter d'échec."""
     throttle(ip)
     rows = db.q('SELECT * FROM local_user WHERE username=? AND disabled=0', (username,))
-    sec = db.read_secret(f'totp-{username}') if rows else None
-    if not rows or not check_password(password, rows[0]['pw_hash']) or not sec or not totp_check(sec, code, username):
+    if not rows or not check_password(password, rows[0]['pw_hash']):
         fail(ip)
         db.audit(username or '?', ip, 'login.local', username, result='refusé')
-        raise HTTPException(401, 'identifiants ou code TOTP invalides')
+        raise HTTPException(401, MSG_REFUS)
+    if not sans_totp(username):
+        sec = db.read_secret(f'totp-{username}')
+        if not sec:
+            fail(ip)
+            db.audit(username, ip, 'login.local', username, result='refusé (TOTP absent)')
+            raise HTTPException(401, MSG_REFUS)
+        if not (code or '').strip():
+            raise HTTPException(401, MSG_TOTP_REQUIS)
+        if not totp_check(sec, code, username):
+            fail(ip)
+            db.audit(username, ip, 'login.local', username, result='refusé (code)')
+            raise HTTPException(401, MSG_TOTP_FAUX)
     db.x('UPDATE local_user SET last_login=? WHERE username=?', (int(time.time()), username))
-    db.audit(username, ip, 'login.local', username, {'role': rows[0]['role']})
+    db.audit(username, ip, 'login.local', username, {'role': rows[0]['role'], 'totp': not sans_totp(username)})
     return User(sub=f'local:{username}', name=username, role=rows[0]['role'], source='local',
                 auth_time=int(time.time()))
 
@@ -364,6 +425,11 @@ def current(request: Request, response: Response) -> User:
         role = role_from_groups(p.get('groups', []), oidc_cfg()) or ''
         if not role:
             raise HTTPException(403, 'plus de groupe d\'accès')
+    elif p['src'] == 'ad':
+        from . import ad
+        role = role_from_groups(p.get('groups', []), ad.cfg()) if ad.enabled() else ''
+        if not role:
+            raise HTTPException(403, 'plus de groupe d\'accès')
     elif p['src'] == 'local':
         r = db.one('SELECT role FROM local_user WHERE username=? AND disabled=0', (p['name'],))
         if not r:
@@ -389,13 +455,26 @@ def need(role: str):
 
 
 def require_reauth(u: User, totp: str | None):
-    """Opérations destructives : TOTP frais (compte local) ou authentification OIDC de moins de 10 min."""
+    """Opérations destructives : TOTP frais (compte local ; mot de passe du compte s'il n'a pas de double
+    authentification, même champ « totp » de l'API) ou authentification OIDC de moins de 10 min."""
     if u.source == 'token':
         return
     if u.source == 'local':
+        if sans_totp(u.name):
+            r = db.one('SELECT pw_hash FROM local_user WHERE username=?', (u.name,))
+            if not r or not check_password(totp or '', r['pw_hash']):
+                raise HTTPException(401, 'mot de passe du compte requis pour une opération destructive')
+            return
         sec = db.read_secret(f'totp-{u.name}')
         if not sec or not totp_check(sec, totp or '', u.name):
             raise HTTPException(401, 'code TOTP requis pour une opération destructive')
+        return
+    if u.source == 'ad':
+        from . import ad
+        try:
+            ad.authenticate(u.name, totp or '')
+        except HTTPException:
+            raise HTTPException(401, 'mot de passe du compte requis pour une opération destructive')
         return
     if time.time() - u.auth_time > REAUTH:
         raise HTTPException(401, 'ré-authentification OIDC requise (opération destructive)')

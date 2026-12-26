@@ -26,31 +26,73 @@ l'interface).
 1. Déployer `kastel-<version>.ova` (« Déployer un modèle OVF » du vSphere Client).
 2. Réseaux : « VM Network » = réseau d'administration (vCenter, hôtes, dépôt, navigateurs) ; « Test isolé » = le
    groupe de ports isolé.
-3. Propriétés : `kastel.hostname`, `kastel.ip` (adresse/préfixe, vide = DHCP), `kastel.gateway`, `kastel.dns`,
-   `kastel.domain`, `kastel.ntp`, `kastel.enroll_code` (facultatif, sinon généré), `kastel.ssh_key` (facultatif :
-   clé publique qui ouvre l'accès SSH root de maintenance ; sans clé, SSH reste fermé).
-4. Démarrer. La console affiche l'adresse d'administration, l'empreinte SHA-256 du certificat et le code
-   d'enrôlement.
+3. Propriétés (libellés en français ou en anglais selon la langue du vSphere Client) :
+
+   | Catégorie | Clé | Contenu | Défaut |
+   |---|---|---|---|
+   | Système | `kastel.hostname` | nom d'hôte (FQDN conseillé), repris dans le certificat | vide (nom de l'appliance) |
+   | | `kastel.ntp` | serveurs NTP, séparés par des virgules | vide (DHCP, sinon Debian) |
+   | Réseau | `kastel.ip` | adresse IPv4 / préfixe, ex. 192.0.2.20/24 | vide (DHCP) |
+   | | `kastel.gateway`, `kastel.dns`, `kastel.domain` | passerelle, serveurs DNS, domaine de recherche | vide |
+   | Compte administrateur | `kastel.admin_user` | identifiant : minuscules, 3 à 32 caractères, lettre en tête, puis lettres, chiffres, « _ » ou « - » | `kastel-admin` |
+   | | `kastel.admin_password` | 12 caractères minimum ; vide : code d'enrôlement sur la console | vide |
+   | | `kastel.admin_totp` | Activer la double authentification (TOTP) | décochée |
+   | Maintenance | `kastel.ssh_key` | clé publique qui ouvre le SSH root de maintenance (par clé seulement) | vide (SSH fermé) |
+
+4. Démarrer. La console affiche la version, l'adresse d'administration, l'empreinte SHA-256 du certificat, le compte
+   administrateur ou le code d'enrôlement, et la procédure de mot de passe oublié.
 
 Sans aucune question : fournir un fichier `kastel-config` complet dans `guestinfo.kastel.config` (et la phrase de
 passe dans `guestinfo.kastel.passphrase` si des secrets sont chiffrés) ; voir
 [fichier-configuration.md](fichier-configuration.md).
 
-## Premier démarrage
+## Premier accès
 
-Ouvrir `https://<adresse>/`, vérifier l'empreinte du certificat, saisir le code d'enrôlement, choisir le compte
-administrateur et son mot de passe (12 caractères au moins), scanner le QR code TOTP, confirmer avec un code. Le
-code d'enrôlement est ensuite invalidé.
+Ouvrir `https://<adresse>/` et vérifier l'empreinte du certificat (celle de la console).
 
-Console root, si besoin :
+- **Mot de passe fourni, double authentification décochée** : connexion avec l'identifiant et le mot de passe de
+  l'OVF, sans code.
+- **Mot de passe fourni, double authentification cochée** : l'assistant demande l'identifiant et le mot de passe,
+  puis l'écran « Activer la double authentification » affiche le QR code, le secret en clair (groupes de 4
+  caractères, à saisir si le QR code ne peut pas être scanné) et l'URI `otpauth://` repliée ; saisir le code à
+  6 chiffres de l'application. Chaque connexion demande ensuite ce code.
+- **Mot de passe vide** (ou refusé : moins de 12 caractères, identifiant invalide — la console le signale) : saisir
+  le code d'enrôlement `XXXX-XXXX-XXXX-XXXX` de la console, choisir l'identifiant et le mot de passe ; la case
+  « Activer la double authentification (TOTP) » est cochée d'office et décochable. Le code est effacé à la création
+  du compte et retiré de la console.
+
+Le mot de passe de l'OVF reste lisible dans les options vApp de la VM : l'appliance n'en garde qu'une empreinte
+scrypt. Le modifier ensuite dans les options vApp ne change plus rien : le compte n'est créé qu'une fois.
+
+Cinq échecs en cinq minutes depuis une adresse : refus temporaire (HTTP 429).
+
+Après le compte, l'assistant propose deux étapes facultatives (« Passer ») : **Machine** (nom d'hôte, fuseau, NTP,
+repris de l'OVF) et **Accès centralisé** (Keycloak ou Active Directory, réglés dans Administration › Accès &
+sécurité).
+
+## Console et mot de passe oublié
+
+Compte console : `kastel-ops`. Il prend le mot de passe administrateur de l'OVF au premier démarrage ; il ne peut
+pas se connecter par SSH et n'a le droit `sudo` que sur `/usr/sbin/kastel-ctl`. Root reste verrouillé.
+
+1. Ouvrir la console de la VM, se connecter avec le **compte console** `kastel-ops`.
+2. `sudo kastel-ctl reset-admin` : supprime le mot de passe et le secret TOTP du compte administrateur, ferme les
+   sessions ouvertes, écrit un nouveau code d'enrôlement, réécrit la bannière et affiche le code ; entrée d'audit
+   `admin.reset` (acteur `console`).
+3. Ouvrir `https://<adresse>/` et reprendre le premier accès avec le code d'enrôlement.
+
+Autres commandes (`sudo kastel-ctl …`) :
 
 ```sh
-python3 -m kastel.cli enroll-code --new     # nouveau code tant qu'aucun administrateur n'existe
-python3 -m kastel.cli reset-totp <compte>   # nouveau secret TOTP
-python3 -m kastel.cli audit-verify          # contrôle de la chaîne du journal d'audit
+kastel-ctl enroll-code [--new]     # affiche (ou renouvelle) le code tant qu'aucun administrateur n'existe
+kastel-ctl reset-totp <compte>     # nouveau secret TOTP d'un compte local
+kastel-ctl audit-verify            # contrôle de la chaîne du journal d'audit
+kastel-ctl version
 ```
 
-(`PYTHONPATH=/opt/kastel/courant`.)
+Écart à la règle commune des appliances : quand le compte administrateur est créé avec le code d'enrôlement (mot de
+passe vide dans l'OVF), `kastel-ops` reste verrouillé ; la réinitialisation passe alors par le SSH root de
+maintenance (`kastel.ssh_key`) ou par un redéploiement. Point ouvert de la règle commune.
 
 ## Raccorder vCenter, le dépôt et les SLA
 
@@ -83,6 +125,7 @@ validé de bout en bout.
 
 ## Mise à jour
 
-Administration › Système : téléverser `kastel-<version>.kastel`. L'empreinte de chaque fichier est contrôlée, la
+Administration › Mises à jour : le bouton « Vérifier » lit la dernière version publiée (releases GitHub, accès
+Internet de l'appliance nécessaire), puis téléverser `kastel-<version>.kastel`. L'empreinte de chaque fichier est contrôlée, la
 version est installée à côté de la précédente (`/opt/kastel/versions/<v>`), le service redémarre et revient à la
 version précédente s'il ne répond pas dans les 90 s. La mise à jour est refusée tant qu'une session est en cours.

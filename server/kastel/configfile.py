@@ -43,7 +43,7 @@ HOSTNAME = r'^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$'
 DOMAIN = r'^[a-z0-9]([a-z0-9-]{0,62}\.)*[a-z0-9-]{1,63}$'
 TZ = r'^[A-Za-z]+(?:/[A-Za-z0-9_+-]+){0,2}$'
 NTP = r'^[a-z0-9]([a-z0-9.:-]{0,250})$'
-USER = r'^[a-z][a-z0-9_.-]{2,31}$'
+USER = r'^[a-z][a-z0-9_-]{2,31}$'
 SCRYPT_HASH = r'^scrypt\$15\$8\$1\$[A-Za-z0-9+/]{22}==\$[A-Za-z0-9+/]{43}=$'
 B64 = r'^[A-Za-z0-9+/]+={0,2}$'
 HOST = r'^[A-Za-z0-9.:-]{1,253}$'
@@ -153,7 +153,8 @@ class Network(M):
 
 # --------------------------------------------------------------------------------------------- comptes, annuaire
 class Admin(M):
-    """Premier compte administrateur local (TOTP : secrets.totp.<username>, sinon enrôlé par l'assistant)."""
+    """Premier compte administrateur local (TOTP : secrets.totp.<username> ; sinon enrôlé à la première connexion
+    par son identifiant et son mot de passe, QR code)."""
     username: str = Field(default='kastel-admin', pattern=USER)
     password_hash: str = Field(pattern=SCRYPT_HASH)
 
@@ -803,15 +804,21 @@ def _upsert_user(username: str, role: str, pw_hash: str, disabled: bool, totp: s
 
 
 def apply_accounts(cfg: KastelConfig, sec: Secrets, actor: str, log: list) -> None:
+    from . import auth
     if cfg.admin:
         t = sec.totp.get(cfg.admin.username) or db.read_secret(f'totp-{cfg.admin.username}')
-        # Sans TOTP, le compte n'est pas activé : la connexion locale exige toujours un second facteur.
-        _upsert_user(cfg.admin.username, 'admin', cfg.admin.password_hash, not t, t, actor, log)
-        if not t:
+        off = not t and auth.sans_totp(cfg.admin.username)   # compte déjà sans double authentification (0.2.0)
+        _upsert_user(cfg.admin.username, 'admin', cfg.admin.password_hash, not (t or off), t, actor, log)
+        if t:
+            auth.marquer_sans_totp(cfg.admin.username, False)
+        elif not off:
+            # enrôlé à la première connexion (identifiant + mot de passe, puis QR code)
+            db.set_setting('pending-admin', cfg.admin.username)
             log.append(f'compte {cfg.admin.username} : TOTP absent, compte désactivé jusqu\'à l\'enrôlement')
     for u in cfg.users:
         t = sec.totp.get(u.username) or db.read_secret(f'totp-{u.username}')
-        _upsert_user(u.username, u.role, u.password_hash, u.disabled or not t, t, actor, log)
+        off = not t and auth.sans_totp(u.username)
+        _upsert_user(u.username, u.role, u.password_hash, u.disabled or not (t or off), t, actor, log)
 
 
 def apply_oidc(o: Oidc, sec: Secrets, actor: str, log: list) -> None:

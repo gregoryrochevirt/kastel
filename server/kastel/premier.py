@@ -1,10 +1,17 @@
 """Premier démarrage et démarrages suivants de l'appliance (root, unité kastel-premier) : propriétés OVF → nom
 d'hôte, réseau de management (carte 1), carte de test isolée (carte 2, sans adresse), certificat TLS, code
-d'enrôlement, clé SSH de maintenance ; puis fichier de configuration kastel s'il est fourni (guestinfo.kastel.config).
+d'enrôlement ou compte administrateur, compte console kastel-ops, clé SSH de maintenance, bannière de la console ;
+puis fichier de configuration kastel s'il est fourni (guestinfo.kastel.config).
 
 Propriétés (transport com.vmware.guestInfo, « vmware-rpctool info-get guestinfo.ovfEnv ») : kastel.hostname,
-kastel.ip (adresse/préfixe, vide = DHCP), kastel.gateway, kastel.dns, kastel.domain, kastel.ntp,
-kastel.enroll_code, kastel.ssh_key."""
+kastel.ntp, kastel.ip (adresse/préfixe, vide = DHCP), kastel.gateway, kastel.dns, kastel.domain,
+kastel.admin_user, kastel.admin_password, kastel.admin_totp, kastel.ssh_key (règle commune des appliances).
+
+Compte de l'OVF (une seule fois, tant qu'aucun administrateur n'existe) : mot de passe de 12 caractères au moins ;
+sans TOTP → compte actif, connexion par mot de passe ; avec TOTP → compte en attente, la première connexion
+(identifiant + mot de passe) affiche le QR code. Le compte console kastel-ops prend le même mot de passe. Mot de
+passe vide ou refusé → code d'enrôlement affiché sur la console. Changer la propriété ensuite ne change plus rien :
+le secours passe par la console (sudo kastel-ctl reset-admin)."""
 from __future__ import annotations
 
 import ipaddress
@@ -16,7 +23,7 @@ import sys
 import time
 import xml.etree.ElementTree as ET
 
-from . import cli, config, db
+from . import auth, cli, config, db
 
 ETAT = os.path.join(config.VAR, 'premier.json')
 NET_MGMT = '/etc/systemd/network/10-kastel.network'
@@ -43,6 +50,23 @@ def proprietes() -> dict:
     if not xml.strip():
         return {}
     return {p.get(NS + 'key'): (p.get(NS + 'value') or '').strip() for p in ET.fromstring(xml).iter(NS + 'Property')}
+
+
+def proprietes_effectives(p: dict, cs: dict | None, mgmt: dict | None) -> dict:
+    """Propriétés OVF recouvertes par les valeurs posées ensuite dans l'interface ou par le fichier de configuration
+    (réglages config_system et config_network) : un redémarrage ne revient pas aux valeurs du déploiement."""
+    p = dict(p)
+    cs = cs or {}
+    if cs.get('hostname'):
+        p['kastel.hostname'] = cs['hostname']
+    if 'ntp' in cs:
+        p['kastel.ntp'] = ' '.join(cs.get('ntp') or [])
+    if mgmt:
+        p['kastel.ip'] = mgmt.get('address') or '' if mgmt.get('mode') == 'static' else ''
+        p['kastel.gateway'] = mgmt.get('gateway') or ''
+        p['kastel.dns'] = ' '.join(mgmt.get('dns') or [])
+        p['kastel.domain'] = mgmt.get('domain') or ''
+    return p
 
 
 def _liste(s: str) -> list[str]:
@@ -136,6 +160,67 @@ def ssh(cle: str) -> None:
         subprocess.run(['systemctl', 'disable', '--now', 'ssh.service'], check=False, capture_output=True)
 
 
+def vrai(v) -> bool:
+    return str(v or '').strip().lower() == 'true'
+
+
+CONSOLE = 'kastel-ops'
+SUDOERS = '/etc/sudoers.d/kastel-ops'
+CTL = '/usr/sbin/kastel-ctl'
+CTL_TEXTE = ('#!/bin/sh\n# kastel-ctl : commandes d\'administration de l\'appliance (console : sudo kastel-ctl ...)\n'
+             'PYTHONPATH=/opt/kastel/courant exec /usr/bin/python3 -m kastel.cli "$@"\n')
+
+
+def console_prete() -> None:
+    """Commande /usr/sbin/kastel-ctl, compte console kastel-ops (verrouillé tant qu'il n'a pas de mot de passe) et
+    droit sudo limité à kastel-ctl. Fait par l'OVA ; refait ici pour une appliance mise à jour depuis 0.1.0."""
+    if _ecrire(CTL, CTL_TEXTE):
+        os.chmod(CTL, 0o755)
+    if subprocess.run(['id', CONSOLE], capture_output=True).returncode != 0:
+        subprocess.run(['useradd', '-m', '-s', '/bin/bash', '-c', 'kastel console', CONSOLE], check=False,
+                       capture_output=True)
+        subprocess.run(['passwd', '-l', CONSOLE], check=False, capture_output=True)
+    if os.path.isdir('/etc/sudoers.d') and _ecrire(SUDOERS, f'{CONSOLE} ALL=(root) {CTL}\n'):
+        os.chmod(SUDOERS, 0o440)
+
+
+def mot_de_passe_console(pw: str) -> str:
+    try:
+        subprocess.run(['chpasswd'], input=f'{CONSOLE}:{pw}\n', text=True, check=True, capture_output=True)
+        subprocess.run(['usermod', '-U', CONSOLE], check=False, capture_output=True)
+        return f'compte console {CONSOLE} : même mot de passe'
+    except (OSError, subprocess.CalledProcessError):
+        return f'compte console {CONSOLE} absent : mot de passe console inchangé'
+
+
+def admin_ovf(p: dict, console: bool = True) -> str | None:
+    """Compte administrateur des propriétés OVF ; None sans mot de passe (code d'enrôlement). Texte du journal."""
+    pw = p.get('kastel.admin_password') or ''
+    if not pw:
+        return None
+    user = (p.get('kastel.admin_user') or auth.ADMIN_DEFAUT).strip()
+    if not re.fullmatch(auth.USER_RE, user):
+        return f'Mot de passe de l\'OVF refusé (identifiant {user} invalide) : code d\'enrôlement affiché ci-dessous.'
+    if len(pw) < 12:
+        return 'Mot de passe de l\'OVF refusé (moins de 12 caractères) : code d\'enrôlement affiché ci-dessous.'
+    if db.q("SELECT 1 FROM local_user WHERE role='admin'"):
+        return 'un compte administrateur existe déjà : propriétés du compte ignorées'
+    avec = vrai(p.get('kastel.admin_totp'))
+    db.x('INSERT INTO local_user(username, pw_hash, role, created, disabled) VALUES(?,?,?,?,?)',
+         (user, auth.hash_password(pw), 'admin', int(time.time()), 1 if avec else 0))
+    if avec:
+        db.set_setting('pending-admin', user)
+        out = [f'compte {user} : double authentification à enrôler à la première connexion (QR code)']
+    else:
+        auth.marquer_sans_totp(user, True)
+        db.delete_secret('enroll-code')
+        out = [f'compte {user} créé, sans double authentification (connexion par mot de passe)']
+    db.audit('ovf', 'console', 'compte.ovf', user, {'totp': avec})
+    if console:
+        out.append(mot_de_passe_console(pw))
+    return ' ; '.join(out)
+
+
 def main() -> int:
     os.makedirs(config.VAR, exist_ok=True)
     os.makedirs(config.ETC, exist_ok=True)
@@ -143,7 +228,10 @@ def main() -> int:
         etat = json.load(open(ETAT))
     except (OSError, ValueError):
         etat = {}
-    p = proprietes()
+    p_ovf = proprietes()
+    db.init()
+    p = proprietes_effectives(p_ovf, db.get_setting('config_system', None),
+                              (db.get_setting('config_network', None) or {}).get('management'))
     h = p.get('kastel.hostname', '').lower()
     if h and HOSTNAME.fullmatch(h):
         court = h.split('.')[0]
@@ -156,7 +244,6 @@ def main() -> int:
         journal(f'propriétés réseau invalides ({e}) : DHCP')
         statique = None
     adresse = adresse_courante(statique)
-    db.init()
     if adresse and (etat.get('adresse') != adresse or not os.path.exists(config.TLS_CERT)):
         noms = [x for x in (h, h.split('.')[0] if h else '') if x]
         fp = cli.certificat(adresse, noms)
@@ -164,15 +251,17 @@ def main() -> int:
         etat['adresse'] = adresse
         etat['empreinte'] = fp
     ssh(p.get('kastel.ssh_key', ''))
-    if not db.q("SELECT 1 FROM local_user WHERE role='admin' AND disabled=0"):
-        code = cli.enroll_code(value=p.get('kastel.enroll_code') or None)
-        issue = (f'\nkastel\nAdministration : https://{adresse or chr(92) + "4"}/\n'
-                 f'Empreinte du certificat : {etat.get("empreinte", "?")}\n'
-                 f'Code d\'enrôlement (assistant de premier démarrage) : {code}\n\n')
-    else:
-        issue = (f'\nkastel\nAdministration : https://{adresse or chr(92) + "4"}/\n'
-                 f'Empreinte du certificat : {etat.get("empreinte", "?")}\n\n')
-    _ecrire('/etc/issue', issue)
+    try:
+        console_prete()
+    except OSError as e:
+        journal(f'compte console : {e}')
+    if not etat.get('compte_ovf'):
+        r = admin_ovf(p_ovf)
+        if r:
+            journal(r)
+            if r.startswith('Mot de passe de l\'OVF refusé'):
+                etat['ovf_refus'] = r[r.index('(') + 1:r.index(')')]
+        etat['compte_ovf'] = int(time.time())
     cfg = rpctool('guestinfo.kastel.config').strip()
     if cfg and not etat.get('config_appliquee'):
         try:
@@ -185,6 +274,8 @@ def main() -> int:
             journal(f'fichier de configuration refusé : {e}')
     with open(ETAT, 'w') as f:
         json.dump(etat, f)
+    _ecrire('/etc/issue', '\n')          # tout le texte est dans /etc/issue.d/kastel.issue
+    cli.ecrire_issue()
     return 0
 
 

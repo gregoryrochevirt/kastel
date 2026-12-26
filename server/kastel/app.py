@@ -88,9 +88,10 @@ def health():
 
 # ============================================================================================== enrôlement
 class SetupIn(BaseModel):
-    code: str = Field(max_length=64)
-    username: str = Field(pattern=r'^[a-z][a-z0-9_.-]{2,31}$')
-    password: str = Field(min_length=12, max_length=200)
+    code: str = Field('', max_length=64)
+    username: str = Field(max_length=64)
+    password: str = Field(max_length=200)
+    totp_enabled: bool = True
 
 
 class SetupConfirm(BaseModel):
@@ -98,75 +99,124 @@ class SetupConfirm(BaseModel):
     totp: str
 
 
+MSG_ENROL_FAUX = 'Code d\'enrôlement incorrect (affiché sur la console de la VM).'
+MSG_ENROL_FAIT = 'Le compte administrateur existe déjà.'
+MSG_ENROL_EXPIRE = 'Session d\'enrôlement expirée : recommencer.'
+MSG_IDENTIFIANT = ('Identifiant : 3 à 32 caractères, minuscule en tête, puis minuscules, chiffres, « _ » ou « - ».')
+MSG_MDP_COURT = 'Mot de passe : 12 caractères minimum.'
+
+
 def _needs_enrollment() -> bool:
     return not db.q("SELECT 1 FROM local_user WHERE role='admin' AND disabled=0")
 
 
+def _pending_admin() -> str | None:
+    """Compte administrateur préparé (propriétés OVF avec TOTP, fichier de configuration sans TOTP) : la première
+    connexion par identifiant + mot de passe affiche le QR code."""
+    u = db.get_setting('pending-admin')
+    return u if u and db.one("SELECT 1 FROM local_user WHERE username=? AND role='admin' AND disabled=1", (u,)) \
+        else None
+
+
 @app.get('/api/v1/setup')
 def setup_state():
-    return {'needs_enrollment': _needs_enrollment(), 'version': __version__, 'hostname': socket.gethostname()}
+    besoin = _needs_enrollment()
+    return {'needs_enrollment': besoin, 'pending_admin': _pending_admin() if besoin else None,
+            'default_user': auth.ADMIN_DEFAUT, 'version': __version__, 'hostname': socket.gethostname()}
+
+
+def _qr(sec: str, username: str, request: Request) -> dict:
+    uri = auth.otpauth_uri(sec, username, socket.gethostname())
+    return {'secret': sec, 'uri': uri, 'qr_svg': auth.qr_svg(uri), 'username': username}
 
 
 @app.post('/api/v1/setup')
-def setup(b: SetupIn, request: Request):
+def setup(b: SetupIn, request: Request, response: Response):
+    """Création du compte administrateur : code d'enrôlement (console) + identifiant + mot de passe, ou compte
+    préparé (identifiant + mot de passe de l'OVF). TOTP : QR code puis /setup/confirm ; sans TOTP
+    (totp_enabled = false, code d'enrôlement seulement) : compte actif et session ouverte tout de suite."""
     if not _needs_enrollment():
-        raise HTTPException(409, 'enrôlement déjà terminé')
+        raise HTTPException(409, MSG_ENROL_FAIT)
     auth.throttle(ip_of(request))
-    code = db.read_secret('enroll-code')
     import hmac
+    attente = _pending_admin()
+    if attente and not b.code.strip():
+        u = db.one('SELECT * FROM local_user WHERE username=? AND disabled=1', (b.username,))
+        if b.username != attente or not u or not auth.check_password(b.password, u['pw_hash']):
+            auth.fail(ip_of(request))
+            db.audit(b.username or '?', ip_of(request), 'enrolement', b.username, result='refusé')
+            raise HTTPException(401, auth.MSG_REFUS)
+        sec = auth.totp_new()
+        db.write_secret(f'totp-{b.username}', sec)
+        return {**_qr(sec, b.username, request), 'pending': True}
+    if not re.fullmatch(auth.USER_RE, b.username):
+        raise HTTPException(400, MSG_IDENTIFIANT)
+    if len(b.password) < 12:
+        raise HTTPException(400, MSG_MDP_COURT)
+    code = db.read_secret('enroll-code')
     if not code or not hmac.compare_digest(code.strip().upper(), b.code.strip().upper()):
         auth.fail(ip_of(request))
         db.audit('?', ip_of(request), 'enrolement', b.username, result='refusé')
-        raise HTTPException(401, 'code d\'enrôlement invalide (affiché sur la console de la VM)')
+        raise HTTPException(401, MSG_ENROL_FAUX)
     db.x('DELETE FROM local_user WHERE disabled=1 AND role=\'admin\'')
+    db.x("DELETE FROM setting WHERE k='pending-admin'")
+    if db.one('SELECT 1 FROM local_user WHERE username=?', (b.username,)):
+        raise HTTPException(409, 'compte existant')
+    if not b.totp_enabled:
+        db.x('INSERT INTO local_user(username, pw_hash, role, created, disabled) VALUES(?,?,?,?,0)',
+             (b.username, auth.hash_password(b.password), 'admin', int(time.time())))
+        auth.marquer_sans_totp(b.username, True)
+        return _enrolement_fini(b.username, request, response, totp=False)
     db.x('INSERT INTO local_user(username, pw_hash, role, created, disabled) VALUES(?,?,?,?,1)',
          (b.username, auth.hash_password(b.password), 'admin', int(time.time())))
+    auth.marquer_sans_totp(b.username, False)
     sec = auth.totp_new()
     db.write_secret(f'totp-{b.username}', sec)
-    uri = auth.otpauth_uri(sec, b.username, request.url.hostname or 'kastel')
-    return {'secret': sec, 'uri': uri, 'qr_svg': auth.qr_svg(uri)}
+    return _qr(sec, b.username, request)
+
+
+def _enrolement_fini(username: str, request: Request, response: Response, totp: bool) -> dict:
+    db.x('UPDATE local_user SET disabled=0 WHERE username=?', (username,))
+    db.delete_secret('enroll-code')
+    db.x("DELETE FROM setting WHERE k='pending-admin'")
+    db.audit(username, ip_of(request), 'enrolement', username, {'role': 'admin', 'totp': totp})
+    user = auth.User(sub=f'local:{username}', name=username, role='admin', source='local',
+                     auth_time=int(time.time()))
+    auth.set_session(response, user)
+    from . import cli
+    cli.ecrire_issue()
+    return {'ok': True, 'totp': totp}
 
 
 @app.post('/api/v1/setup/confirm')
 def setup_confirm(b: SetupConfirm, request: Request, response: Response):
     if not _needs_enrollment():
-        raise HTTPException(409, 'enrôlement déjà terminé')
+        raise HTTPException(409, MSG_ENROL_FAIT)
+    auth.throttle(ip_of(request))
     u = db.one('SELECT * FROM local_user WHERE username=? AND disabled=1', (b.username,))
     sec = db.read_secret(f'totp-{b.username}') if u else None
-    if not u or not sec or not auth.totp_check(sec, b.totp, b.username):
+    if not u or not sec:
+        raise HTTPException(400, MSG_ENROL_EXPIRE)
+    if not auth.totp_check(sec, b.totp, b.username):
         auth.fail(ip_of(request))
-        raise HTTPException(401, 'code TOTP invalide')
-    db.x('UPDATE local_user SET disabled=0 WHERE username=?', (b.username,))
-    db.delete_secret('enroll-code')
-    db.audit(b.username, ip_of(request), 'enrolement', b.username, {'role': 'admin'})
-    user = auth.User(sub=f'local:{b.username}', name=b.username, role='admin', source='local',
-                     auth_time=int(time.time()))
-    auth.set_session(response, user)
-    _issue_without_code()
-    return {'ok': True}
-
-
-def _issue_without_code():
-    try:
-        txt = open('/etc/issue').read()
-        txt = '\n'.join(l for l in txt.splitlines() if not l.startswith('Code d\'enrôlement')) + '\n'
-        open('/etc/issue', 'w').write(txt)
-    except OSError:
-        pass
+        raise HTTPException(401, auth.MSG_TOTP_FAUX)
+    return _enrolement_fini(b.username, request, response, totp=True)
 
 
 # ============================================================================================== connexion
 class LoginIn(BaseModel):
     username: str = Field(max_length=64)
     password: str = Field(max_length=200)
-    totp: str = Field(max_length=10)
+    totp: str = Field('', max_length=10)
 
 
 @app.post('/auth/login')
+@app.post('/api/v1/auth/login')
 def login(b: LoginIn, request: Request, response: Response):
-    u = auth.local_login(b.username, b.password, b.totp, ip_of(request))
+    """Compte local (code TOTP s'il en a un) ou, à défaut, Active Directory s'il est activé."""
+    u = auth.login(b.username.strip(), b.password, b.totp, ip_of(request))
     auth.set_session(response, u)
-    return {'ok': True}
+    return {'ok': True, 'source': u.source}
 
 
 @app.get('/auth/oidc')
@@ -183,6 +233,7 @@ def oidc_callback(request: Request, code: str = '', state: str = ''):
 
 
 @app.post('/auth/logout')
+@app.post('/api/v1/auth/logout')
 def logout(request: Request, response: Response):
     auth.clear_session(response)
     return {'redirect': auth.logout_url(request)}
@@ -191,13 +242,15 @@ def logout(request: Request, response: Response):
 @app.get('/api/v1/me')
 def me(u: auth.User = READER):
     cfg = auth.oidc_cfg()
-    return {**u.as_dict(), 'oidc': bool(cfg['enabled'] and cfg['issuer'])}
+    return {**u.as_dict(), 'oidc': bool(cfg['enabled'] and cfg['issuer']),
+            'totp': u.source == 'local' and not auth.sans_totp(u.name)}
 
 
 @app.get('/api/v1/auth/methods')
 def auth_methods():
+    from . import ad
     cfg = auth.oidc_cfg()
-    return {'oidc': bool(cfg['enabled'] and cfg['issuer']), 'local': True}
+    return {'oidc': bool(cfg['enabled'] and cfg['issuer']), 'ad': ad.enabled(), 'local': True}
 
 
 # ============================================================================================== tableau de bord
@@ -860,17 +913,20 @@ def repo_key(rid: str, b: ReauthIn, u: auth.User = ADMIN):
 
 # ============================================================================================== comptes, jetons
 class UserIn(BaseModel):
-    username: str = Field(pattern=r'^[a-z][a-z0-9_.-]{2,31}$')
+    username: str = Field(pattern=auth.USER_RE)
     password: str = Field(min_length=12, max_length=200)
     role: str = Field(pattern=r'^(admin|operator|reader)$')
 
 
 @app.get('/api/v1/users')
+@app.get('/api/v1/access/local')
 def users(_: auth.User = ADMIN):
-    return db.q('SELECT username, role, created, last_login, disabled FROM local_user ORDER BY username')
+    return [{**r, 'totp': not auth.sans_totp(r['username'])} for r in
+            db.q('SELECT username, role, created, last_login, disabled FROM local_user ORDER BY username')]
 
 
 @app.post('/api/v1/users')
+@app.post('/api/v1/access/local')
 def user_add(b: UserIn, request: Request, u: auth.User = ADMIN):
     if db.one('SELECT 1 FROM local_user WHERE username=?', (b.username,)):
         raise HTTPException(409, 'compte existant')
@@ -884,6 +940,7 @@ def user_add(b: UserIn, request: Request, u: auth.User = ADMIN):
 
 
 @app.delete('/api/v1/users/{name}')
+@app.delete('/api/v1/access/local/{name}')
 def user_del(name: str, request: Request, u: auth.User = ADMIN):
     if name == u.name:
         raise HTTPException(400, 'impossible de supprimer son propre compte')
@@ -892,6 +949,7 @@ def user_del(name: str, request: Request, u: auth.User = ADMIN):
         raise HTTPException(400, 'dernier compte administrateur')
     db.x('DELETE FROM local_user WHERE username=?', (name,))
     db.delete_secret(f'totp-{name}')
+    db.x('DELETE FROM setting WHERE k=?', (f'totp-off:{name}',))
     db.audit(u.name, ip_of(request), 'compte.supprimer', name)
     return {'ok': True}
 
@@ -903,11 +961,13 @@ class TokenIn(BaseModel):
 
 
 @app.get('/api/v1/tokens')
+@app.get('/api/v1/access/tokens')
 def tokens(_: auth.User = ADMIN):
     return db.q('SELECT id, name, role, created, expires, actor, last_used FROM api_token ORDER BY created DESC')
 
 
 @app.post('/api/v1/tokens')
+@app.post('/api/v1/access/tokens')
 def token_add(b: TokenIn, u: auth.User = ADMIN):
     tok = auth.token_create(b.name, b.role, b.days, u.name)
     db.audit(u.name, '-', 'jeton.creer', b.name, {'role': b.role, 'jours': b.days})
@@ -915,6 +975,7 @@ def token_add(b: TokenIn, u: auth.User = ADMIN):
 
 
 @app.delete('/api/v1/tokens/{tid}')
+@app.delete('/api/v1/access/tokens/{tid}')
 def token_del(tid: str, u: auth.User = ADMIN):
     db.x('DELETE FROM api_token WHERE id=?', (tid,))
     db.audit(u.name, '-', 'jeton.supprimer', tid)
@@ -942,6 +1003,7 @@ def settings(_: auth.User = ADMIN):
 
 
 @app.put('/api/v1/settings/oidc')
+@app.put('/api/v1/access/oidc')
 def settings_oidc(b: OidcIn, u: auth.User = ADMIN):
     if b.issuer and not re.fullmatch(r'^https://[A-Za-z0-9.:-]+(/[A-Za-z0-9._~%/-]*)?$', b.issuer):
         raise HTTPException(400, 'émetteur : URL https attendue')
@@ -985,9 +1047,8 @@ def settings_tags(b: TagSyncIn, u: auth.User = ADMIN):
 # ============================================================================================== système
 @app.get('/api/v1/system')
 def system(_: auth.User = READER):
-    from . import about
-    return {'version': __version__, 'engine': about.engine_version(), 'hostname': socket.gethostname(),
-            'update': maj.etat(), 'time': int(time.time())}
+    from . import about, systeme
+    return {**systeme.info(), 'engine': about.engine_version()}
 
 
 @app.post('/api/v1/system/update')
@@ -1002,6 +1063,308 @@ async def system_update(request: Request, filename: str = Query(max_length=100),
         raise HTTPException(400, str(e))
     db.audit(u.name, '-', 'systeme.mettre_a_jour', dem['version'], {'sha256': dem['sha256']})
     return dem
+
+
+# ============================================================================================== mon compte
+class PasswordIn(BaseModel):
+    current: str = Field(max_length=200)
+    new: str = Field(max_length=200)
+
+
+class CodeIn(BaseModel):
+    code: str = Field(max_length=10)
+
+
+def _compte_local(u: auth.User) -> dict:
+    if u.source != 'local':
+        raise HTTPException(400, 'réservé aux comptes locaux (le mot de passe d\'un compte OIDC ou AD se change dans '
+                                 'l\'annuaire)')
+    r = db.one('SELECT * FROM local_user WHERE username=? AND disabled=0', (u.name,))
+    if not r:
+        raise HTTPException(401, 'compte local supprimé ou désactivé')
+    return r
+
+
+@app.post('/api/v1/me/password')
+def me_password(b: PasswordIn, request: Request, u: auth.User = READER):
+    r = _compte_local(u)
+    auth.throttle(ip_of(request))
+    if not auth.check_password(b.current, r['pw_hash']):
+        auth.fail(ip_of(request))
+        raise HTTPException(400, 'Mot de passe actuel incorrect.')
+    if len(b.new) < 12:
+        raise HTTPException(400, MSG_MDP_COURT)
+    db.x('UPDATE local_user SET pw_hash=? WHERE username=?', (auth.hash_password(b.new), u.name))
+    db.audit(u.name, ip_of(request), 'account.password', u.name)
+    return {'ok': True}
+
+
+@app.post('/api/v1/me/totp/start')
+def me_totp_start(request: Request, u: auth.User = READER):
+    _compte_local(u)
+    if not auth.sans_totp(u.name) and db.read_secret(f'totp-{u.name}'):
+        raise HTTPException(409, 'double authentification déjà active')
+    sec = auth.totp_new()
+    db.write_secret(f'totp-attente-{u.name}', sec)
+    return _qr(sec, u.name, request)
+
+
+@app.post('/api/v1/me/totp/enable')
+def me_totp_enable(b: CodeIn, request: Request, u: auth.User = READER):
+    _compte_local(u)
+    sec = db.read_secret(f'totp-attente-{u.name}')
+    if not sec:
+        raise HTTPException(400, MSG_ENROL_EXPIRE)
+    if not auth.totp_check(sec, b.code, u.name):
+        auth.fail(ip_of(request))
+        raise HTTPException(400, auth.MSG_TOTP_FAUX)
+    db.write_secret(f'totp-{u.name}', sec)
+    db.delete_secret(f'totp-attente-{u.name}')
+    auth.marquer_sans_totp(u.name, False)
+    db.audit(u.name, ip_of(request), 'account.totp', u.name, {'actif': True})
+    return {'ok': True, 'totp': True}
+
+
+@app.post('/api/v1/me/totp/disable')
+def me_totp_disable(b: CodeIn, request: Request, u: auth.User = READER):
+    _compte_local(u)
+    sec = db.read_secret(f'totp-{u.name}')
+    if auth.sans_totp(u.name) or not sec:
+        raise HTTPException(409, 'double authentification déjà inactive')
+    if not auth.totp_check(sec, b.code, u.name):
+        auth.fail(ip_of(request))
+        raise HTTPException(400, auth.MSG_TOTP_FAUX)
+    auth.marquer_sans_totp(u.name, True)
+    db.audit(u.name, ip_of(request), 'account.totp', u.name, {'actif': False})
+    return {'ok': True, 'totp': False}
+
+
+# ============================================================================================== accès & sécurité
+@app.get('/api/v1/access')
+def access_get(_: auth.User = ADMIN):
+    from . import ad, systeme
+    cfg = auth.oidc_cfg()
+    return {'methods': {'oidc': bool(cfg['enabled'] and cfg['issuer']), 'ad': ad.enabled(), 'local': True},
+            'oidc': cfg, 'oidc_secret_set': bool(db.read_secret('oidc-client-secret')), 'ad': ad.public(),
+            'local': users(_), 'tokens': tokens(_), 'ssh': systeme.cles_ssh()}
+
+
+class AdIn(BaseModel):
+    enabled: bool | None = None
+    servers: list[str] | None = None
+    starttls: bool | None = None
+    verify_tls: bool | None = None
+    ca_pem: str | None = Field(None, max_length=20000)
+    base_dn: str | None = Field(None, max_length=500)
+    bind_dn: str | None = Field(None, max_length=500)
+    bind_password: str | None = Field(None, max_length=500)
+    user_attr: str | None = None
+    roles: dict[str, list[str]] | None = None
+
+
+class AdTestIn(BaseModel):
+    username: str | None = Field(None, max_length=256)
+    password: str | None = Field(None, max_length=500)
+
+
+@app.put('/api/v1/access/ad')
+def access_ad(b: AdIn, u: auth.User = ADMIN):
+    from . import ad
+    c = ad.save(b.model_dump())
+    db.audit(u.name, '-', 'access.ad', ','.join(c['servers']) or '-', {'actif': c['enabled'], 'base': c['base_dn']})
+    return {'ok': True, 'ad': ad.public()}
+
+
+@app.post('/api/v1/access/ad/test')
+def access_ad_test(b: AdTestIn, u: auth.User = ADMIN):
+    from . import ad
+    r = ad.test(b.username, b.password)
+    db.audit(u.name, '-', 'access.ad.test', b.username or '-', {'role': r.get('role')})
+    return r
+
+
+@app.post('/api/v1/access/oidc/test')
+def access_oidc_test(_: auth.User = ADMIN):
+    cfg = auth.oidc_cfg()
+    if not cfg['issuer']:
+        raise HTTPException(400, 'émetteur OIDC non renseigné')
+    m = auth.discovery(cfg)
+    return {'ok': True, 'issuer': m.get('issuer'), 'authorization_endpoint': m.get('authorization_endpoint')}
+
+
+@app.post('/api/v1/access/local/{name}/totp')
+def access_local_totp(name: str, request: Request, u: auth.User = ADMIN):
+    """Réinitialise le TOTP d'un compte local : nouveau secret, affiché une fois (QR code)."""
+    if not db.one('SELECT 1 FROM local_user WHERE username=?', (name,)):
+        raise HTTPException(404, 'compte inconnu')
+    sec = auth.totp_new()
+    db.write_secret(f'totp-{name}', sec)
+    auth.marquer_sans_totp(name, False)
+    db.audit(u.name, ip_of(request), 'account.totp.reset', name)
+    return _qr(sec, name, request)
+
+
+# ============================================================================================== alertes (e-mail)
+class AlertsMailIn(BaseModel):
+    enabled: bool | None = None
+    provider: str | None = None
+    host: str | None = Field(None, max_length=253)
+    port: int | None = None
+    security: str | None = None
+    username: str | None = Field(None, max_length=320)
+    password: str | None = Field(None, max_length=500)
+    sender: str | None = Field(None, max_length=320)
+    recipients: list[str] | None = None
+    min_level: str | None = None
+
+
+class AlertsTestIn(BaseModel):
+    to: str | None = Field(None, max_length=320)
+
+
+@app.get('/api/v1/alerts/email')
+def alerts_email(_: auth.User = ADMIN):
+    from . import alertes
+    return alertes.public()
+
+
+@app.put('/api/v1/alerts')
+@app.put('/api/v1/alerts/email')
+def alerts_email_set(b: AlertsMailIn, u: auth.User = ADMIN):
+    from . import alertes
+    c = alertes.save(b.model_dump())
+    db.audit(u.name, '-', 'config.alerts', c['host'] or '-', {'actif': c['enabled'], 'destinataires': c['recipients']})
+    return {'ok': True, 'email': alertes.public()}
+
+
+@app.post('/api/v1/alerts/test')
+def alerts_test(b: AlertsTestIn, u: auth.User = ADMIN):
+    from . import alertes
+    try:
+        r = alertes.test(b.to)
+    except RuntimeError as e:
+        db.audit(u.name, '-', 'alerts.test', b.to or '-', result='échec')
+        raise HTTPException(502, str(e))
+    db.audit(u.name, '-', 'alerts.test', ','.join(r['recipients']))
+    return r
+
+
+# ============================================================================================== journaux
+@app.get('/api/v1/logs/syslog')
+def logs_syslog(_: auth.User = ADMIN):
+    return db.get_setting('syslog', None) or {'host': '', 'port': 514, 'protocol': 'udp'}
+
+
+@app.put('/api/v1/logs/syslog')
+def logs_syslog_set(b: SyslogIn, u: auth.User = ADMIN):
+    return settings_syslog(b, u)
+
+
+@app.post('/api/v1/logs/syslog/test')
+def logs_syslog_test(u: auth.User = ADMIN):
+    from . import systeme
+    return systeme.syslog_essai(u.name)
+
+
+@app.get('/api/v1/logs/bundle')
+def logs_bundle(u: auth.User = ADMIN):
+    from . import systeme
+    data, nom = systeme.paquet_support()
+    db.audit(u.name, '-', 'logs.bundle', nom)
+    return Response(data, media_type='application/gzip', headers={'Content-Disposition': f'attachment; filename="{nom}"'})
+
+
+# ============================================================================================== système (suite)
+class HostIn(BaseModel):
+    hostname: str | None = Field(None, max_length=63)
+    timezone: str | None = Field(None, max_length=64)
+    ntp: list[str] | None = None
+
+
+class NetworkIn(BaseModel):
+    mode: str = 'dhcp'
+    address: str | None = Field(None, max_length=43)
+    gateway: str | None = Field(None, max_length=39)
+    dns: list[str] = Field(default_factory=list)
+    domain: str | None = Field(None, max_length=200)
+
+
+class TlsIn(BaseModel):
+    certificate: str = Field(max_length=100000)
+    key: str = Field(max_length=20000)
+
+
+class PowerIn(BaseModel):
+    action: str
+    totp: str | None = None
+
+
+@app.put('/api/v1/system/host')
+def system_host(b: HostIn, u: auth.User = ADMIN):
+    from . import systeme
+    return systeme.poser_machine(b.hostname, b.timezone, b.ntp, u.name)
+
+
+@app.put('/api/v1/system/network')
+def system_network(b: NetworkIn, u: auth.User = ADMIN):
+    from . import systeme
+    return systeme.poser_reseau(b.model_dump(), u.name)
+
+
+@app.get('/api/v1/system/tls')
+def system_tls(_: auth.User = READER):
+    from . import systeme
+    return systeme.certificat()
+
+
+@app.put('/api/v1/system/tls')
+def system_tls_set(b: TlsIn, u: auth.User = ADMIN):
+    from . import systeme
+    return systeme.importer_certificat(b.certificate, b.key, u.name)
+
+
+@app.post('/api/v1/system/tls/selfsigned')
+def system_tls_selfsigned(u: auth.User = ADMIN):
+    from . import systeme
+    return systeme.regenerer_certificat(u.name)
+
+
+@app.post('/api/v1/system/power')
+def system_power(b: PowerIn, u: auth.User = ADMIN):
+    from . import systeme
+    auth.require_reauth(u, b.totp)
+    return systeme.alimentation(b.action, u.name)
+
+
+# ============================================================================================== mises à jour
+@app.get('/api/v1/updates')
+def updates(_: auth.User = READER):
+    from . import about
+    return {'version': __version__, 'engine': about.engine_version(), 'update': maj.etat(),
+            'sources': ['file'], 'releases': about.SOURCE_DEFAUT + '/releases'}
+
+
+@app.post('/api/v1/updates/check')
+def updates_check(_: auth.User = READER):
+    """Dernière version publiée (releases GitHub publiques) ; l'appliance sans accès Internet le dit, sans erreur."""
+    import json as _json
+    import urllib.request
+    from . import about
+    m = re.match(r'^https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/?$', about.SOURCE_DEFAUT)
+    try:
+        req = urllib.request.Request(f'https://api.github.com/repos/{m.group(1)}/releases/latest',
+                                     headers={'Accept': 'application/vnd.github+json', 'User-Agent': 'kastel'})
+        with urllib.request.urlopen(req, timeout=6) as r:
+            tag = str(_json.load(r).get('tag_name') or '').lstrip('v')
+    except (OSError, ValueError) as e:
+        return {'latest': None, 'error': f'releases injoignables : {e}'}
+    cle = lambda v: [int(x) if x.isdigit() else 0 for x in re.split(r'[.-]', v)[:3]]  # noqa: E731
+    return {'latest': tag, 'newer': bool(tag) and cle(tag) > cle(__version__), 'current': __version__}
+
+
+@app.post('/api/v1/updates/upload')
+async def updates_upload(request: Request, filename: str = Query(max_length=100), u: auth.User = ADMIN):
+    return await system_update(request, filename, u)
 
 
 # ============================================================================================== modules
