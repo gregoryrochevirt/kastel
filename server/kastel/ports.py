@@ -77,6 +77,33 @@ FLUX: list[dict] = [
      'defaut': ('2049 ; options de montage du dépôt (Infrastructure › Dépôts, champ options, ex. port=)',
                 '2049; repository mount options (Infrastructure › Repositories, options field, e.g. port=)'),
      'code': 'server/kastel/repos.py'},
+    {'id': 'smb-partage', 'src': ('Appliance', 'Appliance'), 'dst': ('NAS / serveur de fichiers Windows', 'NAS / Windows file server'),
+     'port': '445', 'proto': 'TCP', 'sens': 'sortant',
+     'service': ('Partages de fichiers SMB 2.1 / 3.x : sauvegarde (lecture seule), restauration (écriture), cliché VSS '
+                 'du serveur Windows par FSRVP (canal nommé FssagentRpc sur le même port)',
+                 'SMB 2.1 / 3.x file shares: backup (read-only), restore (write), Windows server VSS shadow copy through '
+                 'FSRVP (FssagentRpc named pipe on the same port)'),
+     'obligatoire': False, 'chiffre': ('SMB 3 : signature, chiffrement si le partage l\'exige (option seal)',
+                                       'SMB 3: signing, encryption when the share requires it (seal option)'),
+     'defaut': ('445 ; options de montage du partage (Protection › Partages de fichiers, ex. port=)',
+                '445; share mount options (Protection › File shares, e.g. port=)'),
+     'code': 'server/kastel/partages.py'},
+    {'id': 'nfs-partage', 'src': ('Appliance', 'Appliance'), 'dst': ('NAS (export NFS)', 'NAS (NFS export)'),
+     'port': '2049', 'proto': 'TCP', 'sens': 'sortant',
+     'service': ('Partages de fichiers NFS 4.x / 3 : sauvegarde (lecture seule), restauration (écriture)',
+                 'NFS 4.x / 3 file shares: backup (read-only), restore (write)'),
+     'obligatoire': False, 'chiffre': ('en clair, ou Kerberos (option sec=krb5p)', 'cleartext, or Kerberos (sec=krb5p option)'),
+     'defaut': ('2049 ; options de montage du partage', '2049; share mount options'),
+     'code': 'server/kastel/partages.py'},
+    {'id': 'nfs3-partage', 'src': ('Appliance', 'Appliance'), 'dst': ('NAS (export NFS 3)', 'NAS (NFS 3 export)'),
+     'port': '111 + mountd', 'proto': 'UDP et TCP', 'sens': 'sortant',
+     'service': ('NFS 3 seulement : rpcbind (111) puis mountd (port annoncé par le NAS, souvent 20048 ou 635) ; '
+                 'verrous NLM désactivés (nolock)',
+                 'NFS 3 only: rpcbind (111) then mountd (port announced by the NAS, often 20048 or 635); NLM locks '
+                 'disabled (nolock)'),
+     'obligatoire': False, 'chiffre': ('non', 'no'),
+     'defaut': ('version NFS du partage ; options mountport= et port= pour fixer les ports', 'share NFS version; mountport= and port= options to pin ports'),
+     'code': 'server/kastel/partages.py'},
     {'id': 'test', 'src': ('Appliance (carte de test)', 'Appliance (test NIC)'), 'dst': ('VM de test restaurée', 'Restored test VM'),
      'port': '—', 'proto': 'ICMP', 'sens': 'sortant',
      'service': ('Test de restaurabilité : ping IPv4 depuis l\'adresse de la passerelle d\'origine de la VM, repli ICMPv6 '
@@ -169,6 +196,7 @@ define ADMINS   = 198.51.100.0/26      # postes d'administration
 define OIDC     = 198.51.100.50        # fournisseur OIDC (optionnel)
 define SYSLOG   = 198.51.100.60        # serveur syslog (optionnel)
 define INFRA    = { 198.51.100.53, 198.51.100.123 }  # DNS, NTP
+define FICHIERS = { 198.51.100.70, 198.51.100.71 }  # NAS et serveurs de fichiers sauvegardés (optionnel)
 
 table inet kastel {
   chain forward {
@@ -183,6 +211,7 @@ table inet kastel {
     ip saddr $KASTEL ip daddr $VCENTER tcp dport 443 accept comment "API vSphere"
     ip saddr $KASTEL ip daddr $ESXI    tcp dport 443 accept comment "NFC (restauration), fichiers de l'invité"
     ip saddr $KASTEL ip daddr $DEPOT   tcp dport 2049 accept comment "NFS 4 (si le dépôt est derrière le pare-feu)"
+    ip saddr $KASTEL ip daddr $FICHIERS tcp dport { 445, 2049 } accept comment "partages SMB et NFS 4 (optionnel)"
     ip saddr $KASTEL ip daddr $OIDC    tcp dport 443 accept comment "OIDC (optionnel)"
     ip saddr $KASTEL ip daddr $SYSLOG  udp dport 514 accept comment "syslog (optionnel ; tcp dport 514 si TCP)"
     ip saddr $KASTEL ip daddr $INFRA   udp dport { 53, 123 } accept comment "DNS, NTP"
@@ -192,7 +221,7 @@ table inet kastel {
 '''
 
 REGLES_NFT_EN = REGLES_NFT
-for _fr, _en in [('# kastel : flux entre la production et la zone de sauvegarde (nftables, chaîne forward)', '# kastel: flows between production and the backup zone (nftables, forward chain)'), ('# appliance kastel (carte de management)', '# kastel appliance (management NIC)'), ('# dépôt NFS (kstore)', '# NFS repository (kstore)'), ('# hôtes ESXi', '# ESXi hosts'), ("# postes d'administration", '# admin workstations'), ('# fournisseur OIDC (optionnel)', '# OIDC provider (optional)'), ('# serveur syslog (optionnel)', '# syslog server (optional)'), ("# vers l'appliance", '# to the appliance'), ('"interface, API, plugin (navigateur)"', '"web UI, API, plugin (browser)"'), ('"SSH de maintenance (optionnel)"', '"maintenance SSH (optional)"'), ('"plugin du vSphere Client (optionnel)"', '"vSphere Client plugin (optional)"'), ("# depuis l'appliance", '# from the appliance'), ('"NFC (restauration), fichiers de l\'invité"', '"NFC (restore), guest files"'), ('"NFS 4 (si le dépôt est derrière le pare-feu)"', '"NFS 4 (if the repository is behind the firewall)"'), ('"OIDC (optionnel)"', '"OIDC (optional)"'), ('"syslog (optionnel ; tcp dport 514 si TCP)"', '"syslog (optional; tcp dport 514 for TCP)"'), ('"DNS (réponses longues)"', '"DNS (large answers)"')]:
+for _fr, _en in [('# kastel : flux entre la production et la zone de sauvegarde (nftables, chaîne forward)', '# kastel: flows between production and the backup zone (nftables, forward chain)'), ('# appliance kastel (carte de management)', '# kastel appliance (management NIC)'), ('# dépôt NFS (kstore)', '# NFS repository (kstore)'), ('# hôtes ESXi', '# ESXi hosts'), ("# postes d'administration", '# admin workstations'), ('# fournisseur OIDC (optionnel)', '# OIDC provider (optional)'), ('# serveur syslog (optionnel)', '# syslog server (optional)'), ("# vers l'appliance", '# to the appliance'), ('"interface, API, plugin (navigateur)"', '"web UI, API, plugin (browser)"'), ('"SSH de maintenance (optionnel)"', '"maintenance SSH (optional)"'), ('"plugin du vSphere Client (optionnel)"', '"vSphere Client plugin (optional)"'), ("# depuis l'appliance", '# from the appliance'), ('"NFC (restauration), fichiers de l\'invité"', '"NFC (restore), guest files"'), ('"NFS 4 (si le dépôt est derrière le pare-feu)"', '"NFS 4 (if the repository is behind the firewall)"'), ('"OIDC (optionnel)"', '"OIDC (optional)"'), ('# NAS et serveurs de fichiers sauvegardés (optionnel)', '# backed-up NAS and file servers (optional)'), ('"partages SMB et NFS 4 (optionnel)"', '"SMB and NFS 4 shares (optional)"'), ('"syslog (optionnel ; tcp dport 514 si TCP)"', '"syslog (optional; tcp dport 514 for TCP)"'), ('"DNS (réponses longues)"', '"DNS (large answers)"')]:
     assert _fr in REGLES_NFT, _fr
     REGLES_NFT_EN = REGLES_NFT_EN.replace(_fr, _en)
 

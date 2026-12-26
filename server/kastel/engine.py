@@ -37,7 +37,10 @@ def passfile(repo: dict):
 
 
 def run(repo: dict, args: list[str], progress=None, cancel: threading.Event | None = None, timeout: int | None = None,
-        stdin_data: bytes | None = None) -> dict:
+        stdin_data: bytes | None = None, raw: bool = False, ok_codes: tuple = (0,)):
+    """Lance le moteur ; renvoie sa sortie JSON (ou le texte brut si raw : listes en lignes JSON). Un code de
+    sortie de ok_codes autre que 0 (ex. 2 = vérification en échec, résultat détaillé sur stdout) n'est pas une
+    erreur."""
     with passfile(repo) as pf:
         cmd = [config.ENGINE] + args[:1] + (args[1:2] if args[0] in ('repo', 'point', 'points') else []) + \
               ['--repo', repo_path(repo), '--passphrase-file', pf] + \
@@ -82,9 +85,11 @@ def run(repo: dict, args: list[str], progress=None, cancel: threading.Event | No
             p.kill()
             raise EngineError(f'moteur : délai dépassé ({" ".join(args[:2])})') from None
         th.join(5)
-        if p.returncode != 0:
+        if p.returncode not in ok_codes:
             raise EngineError('; '.join(err_lines[-3:]) or f'moteur : code {p.returncode}')
         txt = out.decode(errors='replace').strip()
+        if raw:
+            return txt
         if not txt:
             return {}
         try:

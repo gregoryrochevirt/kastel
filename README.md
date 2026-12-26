@@ -29,7 +29,7 @@ Taken from a demo instance with sample data (light and dark themes, English and 
 | ![About](docs/screenshots/about-light-fr.png) | |
 | **About** (French UI): version, authors, licence and source code. | |
 
-## Features (0.2)
+## Features (0.3)
 
 - **VM backup**: snapshot with VMware Tools quiescing, Changed Block Tracking, incremental-forever; the frozen disk
   is hot-added read-only to the appliance (no VDDK, see below).
@@ -44,6 +44,13 @@ Taken from a demo instance with sample data (light and dark themes, English and 
   ext4, XFS, NTFS, FAT), **global file search** across all indexed points, download as zip (modes, dates, NTFS security
   descriptors) or tar.gz (numeric owners, modes, extended attributes, POSIX ACLs), or restore back into a VM through VMware Tools (Linux and
   Windows, keep / overwrite / skip).
+- **File share backup** (NFS 4.x / 3 and SMB 3.x / 2.1, NAS and Windows file servers): incremental-forever into the
+  same deduplicated repository, consistency through a Windows **VSS shadow copy requested over FSRVP** or the
+  latest **NAS snapshot** visible in the share (`.zfs/snapshot`, `.snapshot`…), otherwise direct read with a
+  changed-while-read check; permissions, owners, timestamps, extended attributes, POSIX / NFSv4 ACLs and the NTFS
+  security descriptor are kept. Include / exclude paths, encrypted credentials, SLA scheduling and retention,
+  restore of files, folders or the whole share to the original or another share, download, checksum verification,
+  global search. Design: [docs/etude-partages-fichiers.md](docs/etude-partages-fichiers.md).
 - **Automatic restore test**: restore on an isolated port group (refused if it has an uplink), wait for VMware
   Tools, ping the guest from the appliance's isolated NIC, delete the test VM, mark the point *verified*.
 - **Security**: HTTPS, sign-in through Keycloak / OIDC (PKCE), **Active Directory (LDAPS, nested groups → roles)**
@@ -91,6 +98,8 @@ about 300 MiB (Debian base, kernel, Python, pyVmomi).
 | appliance → ESXi hosts | 443 | TCP | NFC restore, guest file transfers |
 | appliance → kstore repository | 2049 | TCP | NFS 4.2 / 4.1 only (no rpcbind, no mountd) |
 | appliance → DNS / NTP | 53 / 123 | UDP (+TCP for DNS) | name resolution, time |
+| appliance → NAS / Windows file servers | 445 / 2049 | TCP | SMB (and FSRVP for VSS), NFS 4 file shares (optional) |
+| appliance → NAS (NFS 3 shares only) | 111 + mountd | UDP and TCP | rpcbind, mountd (optional) |
 | appliance → syslog, OIDC | 514 / 443 | UDP or TCP / TCP | optional |
 | appliance test NIC → test VM | — | ICMP | restore test on an isolated port group |
 
@@ -158,9 +167,14 @@ python3 tools/i18n-check.py         # fails on any untranslated UI text, uncover
 
 Host packages: mmdebstrap, uidmap, e2fsprogs, fdisk, mtools, grub-efi-amd64-bin, qemu-utils, cargo, Node.js.
 
-## Limits of 0.2
+## Limits of 0.3
 
 - vSphere only; the appliance must see the VM datastores (hot-add); no NBD transport.
+- File shares: no NAS vendor API (snapshots are used only when the NAS already exposes them in the share), no
+  changed-file tracking from the NAS (each backup walks the tree), no SACL (audit entries) for SMB, no NDMP; Windows VSS (FSRVP) needs a domain-joined
+  file server named by its DNS name (Microsoft requirement: a workgroup server refuses it and the backup falls back to a
+  direct read); files
+  unreadable by the share account are skipped and reported.
 - LVM thin, cache and RAID volumes, BitLocker and dynamic Windows disks are not browsable.
 - The service runs as root (NFS, FUSE, loop and device-mapper mounts, addresses on the test NIC).
 - REST calls to vCenter (tags) verify the pinned fingerprint before connecting, not on every request.

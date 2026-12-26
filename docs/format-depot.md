@@ -143,6 +143,36 @@ de vérification…) sont propres au contrôleur et décrits dans sa documentati
 
 Contenu libre, chiffré comme les autres objets (par exemple l'index des fichiers du point, reconstructible).
 
+### Points de partage de fichiers (depuis 0.3.0)
+
+Un partage NFS ou SMB est rangé comme une VM à un seul disque : `points/share-<id>/<point>/` contient
+`disk-0.kidx`, le blob `blob-tree.jsonl.zst.kblb` et `manifest.kpt` (`"type": "fichiers"`, objet `share` à la place
+de `vm`).
+
+- **Disque 0 = contenu des fichiers bout à bout, alignés sur les blocs** : chaque fichier commence sur un bloc
+  neuf, son dernier bloc est complété par des zéros. Un fichier inchangé redonne donc les mêmes blocs (même
+  identifiant, aucune écriture) ; un fichier de moins d'un bloc occupe un bloc entier dans l'index, mais pas dans
+  `chunks/` (bloc compressé). Capacité de l'index = nombre total de blocs × `chunk_size` (au moins un bloc).
+- **Arborescence** `tree.jsonl.zst` : une ligne JSON par élément, triée par chemin, compressée zstd :
+
+```json
+{"p":"Compta/2026/bilan.xlsx","k":"f","mode":33188,"uid":0,"gid":0,"size":300000,
+ "mtime":1798300000123456789,"ctime":1798300000123456789,"atime":1798300000123456789,
+ "x":[["system.cifs_ntsd","AQAEjBQAAAAwAAAA…"]],"c":12,"n":1}
+```
+
+| Champ | Sens |
+|---|---|
+| `p` | chemin relatif à la racine du partage, `/` comme séparateur, vide pour la racine ; nom non UTF-8 : `pb` en base64 |
+| `k` | `f` fichier, `d` dossier, `l` lien symbolique (`link` = cible) |
+| `mode`, `uid`, `gid` | `st_mode` complet, propriétaire et groupe numériques |
+| `size` | taille en octets (fichiers) |
+| `mtime`, `ctime`, `atime` | nanosecondes depuis l'époque Unix |
+| `x` | attributs étendus `[nom, valeur base64]` : ACL POSIX (`system.posix_acl_*`), ACL NFSv4 (`system.nfs4_acl`), descripteur de sécurité NTFS d'un partage SMB (`system.cifs_ntsd` : propriétaire, groupe et DACL ; pas la SACL d'audit), `user.*` |
+| `c`, `n` | premier bloc du fichier dans `disk-0.kidx` et nombre de blocs |
+
+Lecture d'un fichier par un tiers : blocs `c` à `c + n − 1` de l'index, concaténés, tronqués à `size`.
+
 ## 6. Cycle d'écriture d'un point
 
 1. pour chaque disque : écriture des blocs nouveaux (fichier temporaire `.tmp-…` dans le dossier final, puis

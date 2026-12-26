@@ -367,3 +367,65 @@ action : reboot ou poweroff	action: reboot or poweroff
 sessions en cours : arrêt refusé	sessions running: shutdown refused
 aucun serveur syslog réglé	no syslog server set
 releases injoignables : {}	releases unreachable: {}
+VSS : partages SMB d'un serveur Windows seulement	VSS: SMB shares of a Windows server only
+aucun SLA affecté au partage	no SLA assigned to the share
+aucun snapshot du NAS visible dans le partage (.zfs/snapshot, #snapshot, @Recently-Snapshot, .snapshot)	no NAS snapshot visible in the share (.zfs/snapshot, #snapshot, @Recently-Snapshot, .snapshot)
+avertissement : {}	warning: {}
+chemin invalide	invalid path
+chemins inclus	included paths
+chemins invalides	invalid paths
+cible : origine ou autre	target: origine or autre
+cliché VSS créé et exposé : {}	VSS shadow copy created and exposed: {}
+cliché VSS indisponible ({}) : autre méthode	VSS shadow copy unavailable ({}): another method
+cliché VSS non supprimé : {}	VSS shadow copy not deleted: {}
+cliché VSS refusé (FSRVP) : {}	VSS shadow copy refused (FSRVP): {}
+cliché VSS supprimé	VSS shadow copy deleted
+cohérence : auto, vss, nas ou direct	consistency: auto, vss, nas or direct
+compte	account
+domaine	domain
+empreintes conformes	checksums match
+export NFS : chemin absolu (ex. /mnt/tank/donnees)	NFS export: absolute path (e.g. /mnt/tank/data)
+garder l’existant	keep existing
+illisible : {}	unreadable: {}
+lecture directe du partage vivant : un fichier modifié pendant sa lecture sera signalé	direct read of the live share: a file changed while being read will be reported
+motifs exclus	excluded patterns
+nom : lettres, chiffres, espace . _ - (64 au plus)	name: letters, digits, space . _ - (64 at most)
+options de montage : identifiants et rw interdits ici	mount options: credentials and rw not allowed here
+options de montage : liste « clé=valeur » séparée par des virgules	mount options: comma-separated "key=value" list
+partage	share
+partage SMB : compte obligatoire (membre de « Opérateurs de sauvegarde » de préférence)	SMB share: account required (preferably a member of "Backup Operators")
+partage SMB : nom du partage, sous-dossier facultatif (ex. Donnees ou Donnees/Compta)	SMB share: share name, optional subfolder (e.g. Data or Data/Finance)
+partage inconnu	unknown share
+partage {} ({}, {} {}), SLA {}, dépôt {}	share {} ({}, {} {}), SLA {}, repository {}
+point d'un partage de fichiers : restauration par /api/v1/shares/points/{id}/…	file share point: restore through /api/v1/shares/points/{id}/…
+point de partage inconnu	unknown share point
+point {} de {} → {}{} ({}, {})	point {} of {} → {}{} ({}, {})
+point {} enregistré ({}, {})	point {} saved ({}, {})
+protocole : nfs ou smb	protocol: nfs or smb
+rpcclient absent de l'appliance	rpcclient missing on the appliance
+serveur : nom DNS ou adresse IP	server: DNS name or IP address
+session en cours sur ce partage	session running on this share
+snapshot du NAS plus ancien que la fréquence du SLA : {}	NAS snapshot older than the SLA frequency: {}
+snapshot du NAS utilisé : {}	NAS snapshot used: {}
+un partage porte déjà ce nom	a share already has this name
+version {} : {}	{} version: {}
+vérification en échec	verification failed
+{} entrées indexées pour la recherche	{} entries indexed for search
+{} erreur(s)	{} error(s)
+{} fichier(s) modifié(s) pendant la lecture (cohérence {}) : {}	{} file(s) changed while being read (consistency {}): {}
+{} fichier(s) modifié(s) pendant la lecture : {}	{} file(s) changed while being read: {}
+{} fichier(s), {} dossier(s), {} Mio, {} existant(s) gardé(s), en {} s	{} file(s), {} folder(s), {} MiB, {} existing kept, in {} s
+{} fichiers et {} blocs relus et contrôlés : {}	{} files and {} chunks read back and checked: {}
+{} fichiers, {} dossiers, {} Mio ; relus {}, repris {}, nouveaux blocs {}, stockés {} Mio en {} s	{} files, {} folders, {} MiB; read {}, reused {}, new chunks {}, stored {} MiB in {} s
+{} invalide	invalid {}
+{} invalides	invalid {}
+{} élément(s) illisible(s) : {}	{} unreadable item(s): {}
+écraser	overwrite
+lecture directe	direct read
+snapshot du NAS	NAS snapshot
+cliché VSS (FSRVP)	VSS shadow copy (FSRVP)
+auto	auto
+vss	vss
+partage-restauration	partage-restauration
+partage-verification	partage-verification
+{} élément(s)	{} item(s)

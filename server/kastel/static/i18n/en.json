@@ -19,6 +19,7 @@
 "3. lecture": "3. reading",
 "4. restauration": "4. restore",
 "5. test de restaurabilité": "5. restorability test",
+"ACL NTFS lisibles": "NTFS ACLs readable",
 "ACL POSIX : version inconnue": "POSIX ACL: unknown version",
 "API (OpenAPI)": "API (OpenAPI)",
 "Absent": "Not set",
@@ -58,6 +59,8 @@
 "Ajouter le vCenter dont les VM sont à protéger.": "Add the vCenter whose VMs are to be protected.",
 "Ajouter un dépôt": "Add a repository",
 "Ajouter un export NFS pour recevoir les sauvegardes.": "Add an NFS export to receive the backups.",
+"Ajouter un partage": "Add a share",
+"Ajouter un partage NFS ou SMB d'un NAS ou d'un serveur de fichiers Windows, puis lui affecter un SLA.": "Add an NFS or SMB share from a NAS or a Windows file server, then assign it an SLA.",
 "Ajouter un vCenter": "Add a vCenter",
 "Ajouté le": "Added on",
 "Alertes": "Alerts",
@@ -79,9 +82,11 @@
 "Après application": "After applying",
 "Architecture": "Architecture",
 "Archive tar.gz : journaux des services kastel (7 jours), état du premier démarrage, réglages sans aucun secret, contrôle de la chaîne d'audit, réseau, disques, heure.": "tar.gz archive: kastel service logs (7 days), first-boot state, settings without any secret, audit chain check, network, disks, time.",
+"Archive tar.gz en préparation, le téléchargement démarre ensuite.": "tar.gz archive being prepared; the download starts next.",
 "Arrêt dans quelques secondes.": "Shutting down in a few seconds.",
 "Assistant de premier démarrage": "First-boot wizard",
 "Attribut de l'identifiant": "Username attribute",
+"Aucun (pas de sauvegarde planifiée)": "None (no scheduled backup)",
 "Aucun SLA": "No SLA",
 "Aucun SLA défini": "No SLA defined",
 "Aucun changement : l'appliance correspond déjà au fichier.": "No change: the appliance already matches the file.",
@@ -90,6 +95,7 @@
 "Aucun fichier indexé ne correspond (seuls les points des SLA avec indexation sont indexés).": "No indexed file matches (only points of SLAs with indexing are indexed).",
 "Aucun jeton.": "No token.",
 "Aucun objet.": "No object.",
+"Aucun partage": "No share",
 "Aucun point de restauration": "No restore point",
 "Aucun point de restauration.": "No restore point.",
 "Aucun point.": "No point.",
@@ -112,6 +118,8 @@
 "Aucune session.": "No session.",
 "Aussi le nom de l'étiquette vCenter de la catégorie kastel-sla.": "Also the name of the vCenter tag in the kastel-sla category.",
 "Auteurs": "Authors",
+"Automatique (VSS ou snapshot du NAS, sinon lecture directe)": "Automatic (VSS or NAS snapshot, otherwise direct read)",
+"Autre partage": "Another share",
 "Base de recherche": "Search base",
 "Capacité": "Capacity",
 "Catégorie": "Category",
@@ -125,20 +133,25 @@
 "Changer le réseau": "Change the network",
 "Chaque opération de l'appliance est une session : état, progression et journal, gardés après la fin.": "Every appliance operation is a session: state, progress and log, kept after it ends.",
 "Chaque point est une image complète de la VM dans le dépôt (blocs adressés par leur contenu) : toute restauration part directement du point voulu.": "Each point is a full image of the VM in the repository (content-addressed blocks): every restore starts directly from the chosen point.",
+"Chaque point est une image complète de la VM ou du partage dans le dépôt (blocs adressés par leur contenu) : toute restauration part directement du point voulu.": "Each point is a full image of the VM or share in the repository (content-addressed chunks): every restore starts directly from the chosen point.",
 "Charge": "Load",
 "Chargement du schéma…": "Loading diagram…",
 "Chargement…": "Loading…",
 "Chaîne intacte : {n} entrées vérifiées.": "Chain intact: {n} entries verified.",
 "Chaîne rompue à l'entrée n° {i} ({n} entrées lues).": "Chain broken at entry #{i} ({n} entries read).",
 "Chemin": "Path",
+"Chemins inclus (un par ligne)": "Included paths (one per line)",
 "Chiffre la clé du dépôt (Argon2id). Sans elle, les sauvegardes sont illisibles : la conserver hors de l'appliance.": "Encrypts the repository key (Argon2id). Without it the backups are unreadable: keep it outside the appliance.",
 "Chiffrement": "Encryption",
+"Chiffré sur l'appliance, jamais réaffiché.": "Encrypted on the appliance, never shown again.",
 "Choisir": "Choose",
 "Choisir le fichier .kastel.": "Choose the .kastel file.",
 "Choisir un fichier ou coller son contenu.": "Choose a file or paste its content.",
 "Choisir un objet.": "Choose an object.",
 "Cible": "Target",
 "Clair": "Light",
+"Cliché VSS (FSRVP)": "VSS shadow copy (FSRVP)",
+"Cliché VSS du serveur Windows (FSRVP), obligatoire": "Windows server VSS shadow copy (FSRVP), required",
 "Clé": "Key",
 "Clé exportée.": "Key exported.",
 "Clé privée (PEM)": "Private key (PEM)",
@@ -156,6 +169,7 @@
 "Code à 6 chiffres affiché par l'application": "6-digit code shown by the app",
 "Cohérence": "Consistency",
 "Cohérence applicative (quiescence par VMware Tools)": "Application consistency (quiescing through VMware Tools)",
+"Cohérence voulue": "Requested consistency",
 "Commentaire": "Comment",
 "Commentaire (facultatif)": "Comment (optional)",
 "Comparer avec celle du vCenter (vSphere Client › Administration › Certificats) avant de continuer : elle est épinglée et vérifiée à chaque connexion.": "Compare it with the vCenter's (vSphere Client › Administration › Certificates) before continuing: it is pinned and checked on every connection.",
@@ -182,6 +196,7 @@
 "Connexion par Keycloak (OIDC), Active Directory (LDAPS) ou comptes locaux de secours (mot de passe, TOTP facultatif), jetons d'API nominatifs ; trois rôles.": "Sign-in through Keycloak (OIDC), Active Directory (LDAPS) or local fallback accounts (password, optional TOTP), named API tokens; three roles.",
 "Contenu": "Content",
 "Contenu du fichier": "File content",
+"Contenu du point lu dans le dépôt (rien n'est monté) ; cohérence : {c}.": "Point content read from the repository (nothing is mounted); consistency: {c}.",
 "Continuer": "Continue",
 "Contrôle de la structure (index, points, références)…": "Checking the structure (index, points, references)…",
 "Copie impossible : sélectionner le texte.": "Copy failed: select the text.",
@@ -226,8 +241,10 @@
 "Double authentification du compte": "Account two-factor authentication",
 "Double authentification désactivée.": "Two-factor authentication disabled.",
 "Droits": "Permissions",
+"Droits, propriétaires, ACL (NTFS, POSIX, NFSv4), attributs étendus et dates sont réappliqués quand le partage cible le permet.": "Permissions, owners, ACLs (NTFS, POSIX, NFSv4), extended attributes and dates are reapplied when the target share allows it.",
 "Durée": "Duration",
 "Durée totale du test": "Total test duration",
+"Décoché : un fichier déjà présent est gardé tel quel (signalé dans le journal).": "Unchecked: an existing file is kept as is (reported in the log).",
 "Déconnexion": "Sign out",
 "Défaut / où le changer": "Default / where to change it",
 "Démarrage et VMware Tools au vert": "Boot and VMware Tools green",
@@ -242,6 +259,7 @@
 "Désactiver la double authentification": "Disable two-factor authentication",
 "Désélectionner": "Clear selection",
 "Détail": "Details",
+"Détail VSS": "VSS details",
 "Détails": "Details",
 "E-mail d'essai envoyé à {d} par {s}.": "Test e-mail sent to {d} through {s}.",
 "E-mail d'essai à": "Test e-mail to",
@@ -257,6 +275,7 @@
 "En-tête à envoyer :": "Header to send:",
 "Enregistrer": "Save",
 "Enregistrer dans vCenter": "Register in vCenter",
+"Enregistré (chiffré, jamais réaffiché) : vide = inchangé.": "Saved (encrypted, never shown again): empty = unchanged.",
 "Enregistré (laisser vide pour le garder)": "Stored (leave empty to keep it)",
 "Envoi des alertes enregistré.": "Alert e-mails saved.",
 "Envoi du journal d'audit vers un serveur syslog distant et paquet de logs pour le support.": "Audit log forwarding to a remote syslog server and log bundle for support.",
@@ -268,6 +287,8 @@
 "Envoyer un e-mail d'essai": "Send a test e-mail",
 "Erreur": "Error",
 "Erreur :": "Error:",
+"Essai de {n}": "Test of {n}",
+"Exclus": "Excluded",
 "Expire le": "Expires on",
 "Export": "Export",
 "Export NFS (kstore ou autre), chiffré par phrase de passe.": "NFS export (kstore or other), encrypted with a passphrase.",
@@ -299,6 +320,7 @@
 "Fournisseur joint : {i}": "Provider reached: {i}",
 "Fréquence": "Frequency",
 "Fréquence, rétention, test de restauration ; à un dossier, une étiquette ou une VM.": "Frequency, retention, restore test; to a folder, a tag or a VM.",
+"Fréquence, rétention, vérification et dépôt communs avec les VM.": "Frequency, retention, verification and repository shared with VMs.",
 "Fuseau": "Time zone",
 "Fuseau horaire": "Time zone",
 "GUID du vCenter absent": "vCenter GUID missing",
@@ -327,6 +349,7 @@
 "Importer": "Import",
 "Importer un certificat": "Import a certificate",
 "Importer un fichier": "Import a file",
+"Inclus": "Included",
 "Incrémental permanent (CBT)": "Forever incremental (CBT)",
 "Index des fichiers": "File index",
 "Indexer les fichiers de chaque point (recherche globale)": "Index the files of each point (global search)",
@@ -358,10 +381,12 @@
 "Le compte {u} se connecte avec son mot de passe et le code TOTP de cette application d'authentification. Ce secret n'est affiché qu'une fois.": "Account {u} signs in with its password and the TOTP code of this authenticator app. This secret is shown only once.",
 "Le mot de passe et la double authentification de ce compte se gèrent dans l'annuaire.": "This account's password and two-factor authentication are managed in the directory.",
 "Le nom saisi ne correspond pas.": "The name entered does not match.",
+"Le partage {n} ne sera plus sauvegardé ; ses points restent dans le dépôt jusqu'à leur suppression.": "Share {n} will no longer be backed up; its points stay in the repository until they are deleted.",
 "Le plugin kastel disparaîtra du vSphere Client de {v}. Les SLA et les sauvegardes ne changent pas.": "The kastel plug-in will disappear from the vSphere Client of {v}. SLAs and backups do not change.",
 "Le point {p} de {v} sera oublié ; ses blocs non partagés seront libérés au prochain nettoyage du dépôt.": "Point {p} of {v} will be forgotten; its unshared blocks will be freed at the next repository clean-up.",
 "Lecture de l'état dans vCenter…": "Reading the state in vCenter…",
 "Lecture des disques gelés (hot-add)": "Reads frozen disks (hot-add)",
+"Lecture directe du partage vivant": "Direct read of the live share",
 "Lecture du certificat…": "Reading the certificate…",
 "Lecture seule": "Read-only",
 "Lecture seule : consultation. Opérateur : sauvegardes, restaurations, tests, affectation des SLA. Administrateur : tout (vCenter, dépôts, SLA, comptes, réglages).": "Read-only: viewing. Operator: backups, restores, tests, SLA assignment. Administrator: everything (vCenter, repositories, SLAs, accounts, settings).",
@@ -385,6 +410,7 @@
 "Machine": "Machine",
 "Machine, nom d'hôte, heure et NTP, réseau de management, certificat HTTPS et alimentation de l'appliance.": "Machine, host name, time and NTP, management network, HTTPS certificate and power of the appliance.",
 "Machines virtuelles": "Virtual machines",
+"Membre des Opérateurs de sauvegarde du serveur (lit tout, ACL comprises).": "Member of the server's Backup Operators (reads everything, ACLs included).",
 "Menu": "Menu",
 "Menu utilisateur": "User menu",
 "Message": "Message",
@@ -397,12 +423,14 @@
 "Mode": "Mode",
 "Modifier": "Edit",
 "Modifier le SLA {n}": "Edit SLA {n}",
+"Modifier le partage {n}": "Edit share {n}",
 "Modifié jusqu'au": "Modified until",
 "Modifié le": "Modified",
 "Modifié à partir du": "Modified from",
 "Mon compte": "My account",
 "Montage du point en lecture seule (disques, partitions, LVM)…": "Mounting the point read-only (disks, partitions, LVM)…",
 "Montage du point en lecture seule…": "Mounting the point read-only…",
+"Montage en lecture seule, lecture de la racine…": "Read-only mount, reading the root…",
 "Mot de passe": "Password",
 "Mot de passe : 12 caractères minimum.": "Password: at least 12 characters.",
 "Mot de passe SMTP": "SMTP password",
@@ -416,9 +444,11 @@
 "Moteur : dédup, zstd, chiffrement": "Engine: dedup, zstd, encryption",
 "Moteur de données": "Data engine",
 "Motif": "Pattern",
+"Motifs exclus (un par ligne)": "Excluded patterns (one per line)",
 "Mémoire": "Memory",
 "Méthode de connexion": "Sign-in method",
 "Méthodes d'accès": "Sign-in methods",
+"NFS : l'export doit autoriser l'adresse de l'appliance en lecture, sans « root squash » pour lire tous les fichiers (NFS 3 : ports 111 et mountd en plus de 2049).": "NFS: the export must allow the appliance address read access, without root squash to read every file (NFS 3: ports 111 and mountd in addition to 2049).",
 "Navigation des points": "Point browsing",
 "Navigation principale": "Main navigation",
 "Navigation réservée aux opérateurs.": "Browsing is reserved for operators.",
@@ -427,6 +457,7 @@
 "Niveau minimal": "Minimum level",
 "Nom": "Name",
 "Nom DNS ou adresse IP": "DNS name or IP address",
+"Nom DNS ou adresse IP du NAS ou du serveur de fichiers.": "DNS name or IP address of the NAS or file server.",
 "Nom d'hôte": "Host name",
 "Nom de la machine": "Machine name",
 "Nom de la nouvelle VM": "Name of the new VM",
@@ -446,6 +477,7 @@
 "Options NFS supplémentaires": "Additional NFS options",
 "Options avancées": "Advanced options",
 "Options de montage": "Mount options",
+"Options de montage (facultatif)": "Mount options (optional)",
 "Opérateurs": "Operators",
 "Outil de restauration autonome": "Standalone restore tool",
 "Ouverte": "Opened",
@@ -459,8 +491,21 @@
 "Paquet de logs pour le support": "Log bundle for support",
 "Paquet téléchargé.": "Bundle downloaded.",
 "Par": "By",
+"Parcourir": "Browse",
 "Parcourir les fichiers": "Browse files",
 "Pare-feu placé entre la production et la zone de sauvegarde : adresses à remplacer par celles du site.": "Firewall between production and the backup zone: replace the addresses with your site's.",
+"Partage": "Share",
+"Partage ajouté.": "Share added.",
+"Partage cible": "Target share",
+"Partage d'origine": "Original share",
+"Partage de fichiers": "File share",
+"Partage enregistré.": "Share saved.",
+"Partage joint et lisible en {ms} ms.": "Share reached and readable in {ms} ms.",
+"Partage ou export": "Share or export",
+"Partage supprimé.": "Share deleted.",
+"Partages": "Shares",
+"Partages NFS et SMB de NAS et de serveurs de fichiers Windows : incrémental permanent dédupliqué dans le dépôt, ACL et propriétaires conservés, cohérence par cliché VSS ou snapshot du NAS.": "NFS and SMB shares from NAS and Windows file servers: deduplicated forever-incremental in the repository, ACLs and owners kept, consistency through VSS shadow copy or NAS snapshot.",
+"Partages de fichiers": "File shares",
 "Passer": "Skip",
 "Passerelle": "Gateway",
 "Phrase de passe des secrets": "Secrets passphrase",
@@ -506,6 +551,7 @@
 "RPO prouvé dépassé : aucun point vérifié récent": "proven RPO exceeded: no recent verified point",
 "Rafraîchir": "Refresh",
 "Recherche dans l'index de tous les points (nom de fichier, jokers * et ?) : chaque résultat liste ses versions, d'un clic on ouvre le point au bon dossier.": "Searches the index of every point (file name, * and ? wildcards): each result lists its versions; one click opens the point at the right folder.",
+"Recherche dans l'index de tous les points, VM et partages de fichiers (nom de fichier, jokers * et ?) : chaque résultat liste ses versions, d'un clic on ouvre le point au bon dossier.": "Search the index of every point, VMs and file shares (file name, * and ? wildcards): each result lists its versions; one click opens the point at the right folder.",
 "Recherche de fichiers": "File search",
 "Recherche globale de fichiers": "Global file search",
 "Rechercher": "Search",
@@ -516,18 +562,24 @@
 "Redémarrer l'appliance": "Restart the appliance",
 "Refusé pendant une session en cours (sauvegarde, restauration, test).": "Refused while a session is running (backup, restore, test).",
 "Relais SMTP": "SMTP relay",
+"Relatif à la racine du partage cible, créé au besoin ; vide : emplacement d'origine.": "Relative to the target share root, created if needed; empty: original location.",
 "Relecture et déchiffrement de tous les blocs…": "Reading and decrypting every block…",
 "Repli automatique en cohérence brute, signalé par une alerte, si la quiescence échoue.": "Automatic fallback to crash consistency, flagged by an alert, if quiescing fails.",
 "Restauration": "Restore",
 "Restauration de VM": "VM restore",
 "Restauration de VM et de fichiers": "VM and file restore",
 "Restauration de fichiers": "File restore",
+"Restauration de partage": "Share restore",
 "Restauration de {n}": "Restore of {n}",
 "Restaurer": "Restore",
+"Restaurer des fichiers": "Restore files",
 "Restaurer des fichiers vers une VM": "Restore files to a VM",
 "Restaurer la VM": "Restore the VM",
 "Restaurer la VM…": "Restore the VM…",
+"Restaurer le partage complet": "Restore the whole share",
+"Restaurer le partage…": "Restore the share…",
 "Restaurer vers une VM…": "Restore to a VM…",
+"Restaurer…": "Restore…",
 "Retirer": "Remove",
 "Retirer de vCenter": "Remove from vCenter",
 "Retirer le plugin": "Remove the plug-in",
@@ -567,11 +619,14 @@
 "SLA par dossier ou étiquette": "SLA by folder or tag",
 "SLA supprimé.": "SLA deleted.",
 "SLA {s}": "SLA {s}",
+"SMB (Windows, NAS)": "SMB (Windows, NAS)",
+"SMB : un serveur Windows membre d'un domaine, désigné par son nom DNS, avec le rôle « Agent VSS du serveur de fichiers » permet un cliché VSS cohérent ; ACL NTFS et propriétaires sauvegardés (descripteur de sécurité : propriétaire, groupe, DACL).": "SMB: a domain-joined Windows server, named by its DNS name, with the \"File Server VSS Agent Service\" role allows a consistent VSS shadow copy; NTFS ACLs and owners backed up (security descriptor: owner, group, DACL).",
 "Saisir": "Enter",
 "Saisir le code à 6 chiffres de l'application d'authentification.": "Enter the 6-digit code from the authenticator app.",
 "Sans point vérifié": "No verified point",
 "Sans uplink (refusé sinon). Vide : celui de la seconde carte de l'appliance.": "No uplink (refused otherwise). Empty: the one of the appliance's second adapter.",
 "Sauvegarde": "Backup",
+"Sauvegarde de partage": "Share backup",
 "Sauvegarde de {n}": "Backup of {n}",
 "Sauvegarde des machines virtuelles vSphere dans un dépôt ouvert, chiffré et dédupliqué : chaque point est restauré et testé automatiquement pour prouver le RPO.": "vSphere VM backup into an open, encrypted and deduplicated repository: each point is restored and tested automatically to prove the RPO.",
 "Sauvegarde et reprise des VM vSphere": "Backup and recovery for vSphere VMs",
@@ -607,8 +662,11 @@
 "Sessions récentes": "Recent sessions",
 "Seulement si la VM d'origine n'existe plus (sinon conflit d'adresse).": "Only if the source VM no longer exists (address conflict otherwise).",
 "Seulement si le fichier contient une section secrets.": "Only if the file has a secrets section.",
+"Snapshot du NAS": "NAS snapshot",
+"Snapshot du NAS, obligatoire": "NAS snapshot, required",
 "Sombre": "Dark",
 "Source": "Source",
+"Sous-dossier de destination": "Destination subfolder",
 "StartTLS (serveurs ldap://)": "StartTLS (ldap:// servers)",
 "Stockage des sauvegardes": "Backup storage",
 "Stocké": "Stored",
@@ -621,6 +679,7 @@
 "Supprimer": "Delete",
 "Supprimer le SLA": "Delete the SLA",
 "Supprimer le compte": "Delete the account",
+"Supprimer le partage": "Delete the share",
 "Supprimer le point": "Delete the point",
 "Système": "System",
 "Système invité": "Guest OS",
@@ -636,6 +695,7 @@
 "Test de restaurabilité (RPO prouvé)": "Restorability test (proven RPO)",
 "Test de restaurabilité de {n}": "Restorability test of {n}",
 "Tester": "Test",
+"Tester l'accès": "Test access",
 "Tester la restauration": "Test the restore",
 "Tester tous les (jours)": "Test every (days)",
 "Tests de restauration, RPO prouvé": "Restore tests, proven RPO",
@@ -649,12 +709,14 @@
 "Toute action (connexion, sauvegarde, restauration, téléchargement, réglage) est consignée ; chaque ligne porte l'empreinte SHA-256 de la précédente.": "Every action (sign-in, backup, restore, download, setting) is recorded; each line carries the SHA-256 hash of the previous one.",
 "Toutes les (heures)": "Every (hours)",
 "Toutes les VM": "All VMs",
+"Toutes les VM et tous les partages": "All VMs and shares",
 "Toutes les VM sont protégées": "All VMs are protected",
 "Toutes les alertes": "All alerts",
 "Toutes les sessions": "All sessions",
 "Trop d'échecs : réessayer dans 5 minutes.": "Too many failed attempts: try again in 5 minutes.",
 "Type": "Type",
 "Téléchargement lancé (lien valable 15 min).": "Download started (link valid for 15 min).",
+"Téléchargement lancé.": "Download started.",
 "Télécharger": "Download",
 "Télécharger (tar.gz, droits Linux)": "Download (tar.gz, Linux permissions)",
 "Télécharger (zip)": "Download (zip)",
@@ -692,6 +754,7 @@
 "VM inconnue de kastel (inventaire)": "VM unknown to kastel (inventory)",
 "VM inventoriées": "VMs in inventory",
 "VM non protégées": "Unprotected VMs",
+"VM ou partage": "VM or share",
 "VM protégée": "protected VM",
 "VM protégées": "protected VMs",
 "VM protégées / inventoriées": "VMs protected / in inventory",
@@ -701,6 +764,7 @@
 "VM éteinte (cohérence d'arrêt)": "VM powered off (shutdown consistency)",
 "VMware Tools ne rapporte aucune adresse IP : réseau de l'invité non démarré": "VMware Tools reports no IP address: guest network not started",
 "VMware Tools ne répond pas après 15 min (démarrage de l'OS à vérifier)": "VMware Tools not responding after 15 min (check the OS boot)",
+"VSS : partages SMB d'un serveur Windows seulement": "VSS: SMB shares of a Windows server only",
 "Valeurs reprises du déploiement, modifiables ici ou plus tard dans Administration > Système.": "Values taken from the deployment, editable here or later in Administration > System.",
 "Validation et calcul des différences…": "Validating and computing differences…",
 "Valider": "Confirm",
@@ -719,17 +783,20 @@
 "Vide : magasin de certificats du système.": "Empty: system certificate store.",
 "Vide : pas d'envoi.": "Empty: no forwarding.",
 "Vide : relais sans authentification.": "Empty: relay without authentication.",
+"Vide : tout le partage. ex. Compta, RH/Contrats": "Empty: the whole share. e.g. Finance, HR/Contracts",
 "Vide : tout le vCenter.": "Empty: the whole vCenter.",
 "Vide : tout le vCenter. Les VM hors périmètre ne sont ni inventoriées ni sauvegardées.": "Empty: the whole vCenter. VMs out of scope are neither inventoried nor backed up.",
 "Volumes": "Volumes",
 "Vue d'ensemble": "Overview",
 "Vérification": "Verification",
+"Vérification de partage": "Share verification",
 "Vérification de {n}": "Check of {n}",
 "Vérifications": "Checks",
 "Vérifier": "Check",
 "Vérifier en relisant les données": "Check by reading the data",
 "Vérifier la chaîne": "Verify the chain",
 "Vérifier le certificat de l'annuaire": "Verify the directory certificate",
+"Vérifier les empreintes": "Verify checksums",
 "acquittée": "acknowledged",
 "actif": "active",
 "action : reboot ou poweroff": "action: reboot or poweroff",
@@ -756,14 +823,18 @@
 "attribut de l'identifiant : sAMAccountName, userPrincipalName, uid ou mail": "username attribute: sAMAccountName, userPrincipalName, uid or mail",
 "au moins un groupe autorisé": "at least one authorised group",
 "aucun": "none",
+"aucun SLA affecté au partage": "no SLA assigned to the share",
 "aucun SLA affecté à la VM": "no SLA assigned to the VM",
 "aucun groupe autorisé": "no authorised group",
 "aucun groupe de volumes dans les métadonnées": "no volume group in the metadata",
 "aucun point": "no point",
 "aucun serveur syslog réglé": "no syslog server set",
+"aucun snapshot du NAS visible dans le partage (.zfs/snapshot, #snapshot, @Recently-Snapshot, .snapshot)": "no NAS snapshot visible in the share (.zfs/snapshot, #snapshot, @Recently-Snapshot, .snapshot)",
 "aucun vCenter": "no vCenter",
 "aucun vCenter enregistré": "no vCenter registered",
 "aucun vCenter enregistré dans kastel": "no vCenter registered in kastel",
+"aucun visible": "none visible",
+"auto": "auto",
 "autosigné": "self-signed",
 "avertissement": "warning",
 "avertissements et erreurs": "warnings and errors",
@@ -775,13 +846,22 @@
 "certificat de l'autorité : PEM attendu": "certificate authority: PEM expected",
 "certificat expiré": "certificate expired",
 "chemin hors du volume": "path outside the volume",
+"chemin invalide": "invalid path",
+"chemins inclus": "included paths",
+"chemins invalides": "invalid paths",
 "chiffrement : starttls, tls ou none": "encryption: starttls, tls or none",
+"cible : origine ou autre": "target: origine or autre",
+"cliché VSS (FSRVP)": "VSS shadow copy (FSRVP)",
+"cliché VSS du serveur (FSRVP)": "server VSS shadow copy (FSRVP)",
+"cliché VSS supprimé": "VSS shadow copy deleted",
 "clé exportée ou phrase de passe": "exported key or passphrase",
 "code TOTP requis pour une opération destructive": "TOTP code required for a destructive operation",
 "code TOTP à 6 chiffres": "6-digit TOTP code",
+"cohérence : auto, vss, nas ou direct": "consistency: auto, vss, nas or direct",
 "cohérence applicative (VMware Tools)": "application consistency (VMware Tools)",
 "cohérence brute (sans quiescence)": "crash consistency (no quiescing)",
 "complet": "full",
+"compte": "account",
 "compte de liaison AD refusé par l'annuaire": "AD bind account refused by the directory",
 "compte de liaison refusé par l'annuaire (DN/UPN ou mot de passe)": "bind account refused by the directory (DN/UPN or password)",
 "compte existant": "account already exists",
@@ -798,10 +878,12 @@
 "destinataire invalide": "invalid recipient",
 "destinataires enregistrés": "saved recipients",
 "destination : chemin absolu Linux (/…) ou Windows (C:\\…)": "destination: absolute Linux (/…) or Windows (C:\\…) path",
+"disponible": "available",
 "disque": "disk",
 "disque rattaché introuvable dans la configuration de l'appliance": "attached disk not found in the appliance configuration",
 "disques": "disks",
 "document YAML/JSON (dictionnaire) attendu": "YAML/JSON document (mapping) expected",
+"domaine": "domain",
 "domaine invalide": "invalid domain",
 "dossier": "folder",
 "dossier introuvable": "folder not found",
@@ -819,6 +901,7 @@
 "dépôts": "repositories",
 "ecraser": "overwrite",
 "emplacement d'origine inconnu pour ce volume : indiquer le dossier de destination": "original location unknown for this volume: enter the destination folder",
+"empreintes conformes": "checksums match",
 "en attente": "pending",
 "en cours": "running",
 "en cours ou en attente": "running or pending",
@@ -827,13 +910,19 @@
 "enregistré": "registered",
 "erreur": "error",
 "erreurs seulement": "errors only",
+"ex. *.tmp, ~$*, Thumbs.db ; snapshots et corbeilles toujours exclus.": "e.g. *.tmp, ~$*, Thumbs.db; snapshots and recycle bins always excluded.",
+"ex. /mnt/tank/donnees": "e.g. /mnt/tank/data",
 "ex. /srv/kstore/depot": "e.g. /srv/kstore/depot",
 "ex. 198.51.100.20": "e.g. 198.51.100.20",
+"ex. Donnees ou Donnees/Compta": "e.g. Data or Data/Finance",
+"ex. EXEMPLE ou exemple.lan ; vide : compte local du serveur.": "e.g. EXAMPLE or example.lan; empty: server local account.",
 "ex. facture*.pdf, hosts, web.config": "e.g. invoice*.pdf, hosts, web.config",
 "ex. kastel@vsphere.local (privilèges : voir la documentation)": "e.g. kastel@vsphere.local (privileges: see the documentation)",
 "ex. nconnect=4": "e.g. nconnect=4",
+"ex. sec=krb5i, seal, port=1445 ; identifiants et rw refusés.": "e.g. sec=krb5i, seal, port=1445; credentials and rw refused.",
 "ex. supervision, ansible": "e.g. monitoring, ansible",
 "expiré le {d}": "expired on {d}",
+"export NFS : chemin absolu (ex. /mnt/tank/donnees)": "NFS export: absolute path (e.g. /mnt/tank/data)",
 "export NFS à ajouter": "NFS export to add",
 "expéditeur : adresse e-mail attendue": "sender: e-mail address expected",
 "fichier de configuration kastel non reconnu (format: kastel-config attendu)": "kastel configuration file not recognised (format: kastel-config expected)",
@@ -844,6 +933,7 @@
 "fichiers": "file restore",
 "format zip ou tar": "zip or tar format",
 "garder": "keep",
+"garder l’existant": "keep existing",
 "https://kastel.exemple.fr (adresse de retour)": "https://kastel.example.com (return address)",
 "identifiant d'objet vSphere invalide": "invalid vSphere object identifier",
 "identifiants de l'invité absents (session relancée après un redémarrage : la refaire)": "guest credentials missing (session resumed after a restart: run it again)",
@@ -856,6 +946,7 @@
 "incrémental": "incremental",
 "index": "file index",
 "index des fichiers du point…": "indexing the point's files…",
+"indisponible": "unavailable",
 "information": "information",
 "interface absente": "interface missing",
 "interface du plugin non construite": "plug-in interface not built",
@@ -871,6 +962,9 @@
 "la clé privée ne correspond pas au certificat": "the private key does not match the certificate",
 "ldaps://dc01.exemple.lan:636, plusieurs séparés par des virgules (le premier qui répond).": "ldaps://dc01.example.lan:636, several comma-separated (the first one that answers).",
 "le dossier exporté n'est ni vide ni un dépôt kastel": "the exported folder is neither empty nor a kastel repository",
+"lecture directe": "direct read",
+"lecture directe (sans cliché)": "direct read (no snapshot)",
+"lecture directe du partage vivant : un fichier modifié pendant sa lecture sera signalé": "direct read of the live share: a file changed while being read will be reported",
 "lecture seule": "read-only",
 "libres": "free",
 "lien expiré": "link expired",
@@ -893,9 +987,11 @@
 "mot de passe du compte de liaison non enregistré": "bind account password not saved",
 "mot de passe du compte requis pour une opération destructive": "account password required for a destructive operation",
 "motif de recherche vide": "empty search pattern",
+"motifs exclus": "excluded patterns",
 "mots de passe vCenter : {l}": "vCenter passwords: {l}",
 "nettoyage": "clean-up",
 "niveau : info, warning ou error": "level: info, warning or error",
+"nom : lettres, chiffres, espace . _ - (64 au plus)": "name: letters, digits, space . _ - (64 at most)",
 "nom : lettres, chiffres, espace, . _ - (63 caractères)": "name: letters, digits, space, . _ - (63 characters)",
 "nom : minuscules, chiffres, tirets (63 caractères)": "name: lowercase, digits, hyphens (63 characters)",
 "nom attendu : kastel-<version>.kastel": "expected name: kastel-<version>.kastel",
@@ -905,6 +1001,7 @@
 "non enregistré": "not registered",
 "non montable": "not mountable",
 "non monté": "not mounted",
+"non protégé": "not protected",
 "non protégée": "unprotected",
 "non protégées": "unprotected",
 "non synchronisée": "not synchronised",
@@ -912,6 +1009,8 @@
 "non vérifié": "not verified",
 "objet d'un autre vCenter que celui de la session": "object from a vCenter other than the session's",
 "on": "on",
+"options de montage : identifiants et rw interdits ici": "mount options: credentials and rw not allowed here",
+"options de montage : liste « clé=valeur » séparée par des virgules": "mount options: comma-separated \"key=value\" list",
 "options de montage invalides": "invalid mount options",
 "opérateur": "operator",
 "ou compte local": "or local account",
@@ -920,6 +1019,12 @@
 "ou {d} jours": " or {d} days",
 "oui": "yes",
 "par {x}": "by {x}",
+"partage": "share",
+"partage SMB : compte obligatoire (membre de « Opérateurs de sauvegarde » de préférence)": "SMB share: account required (preferably a member of \"Backup Operators\")",
+"partage SMB : nom du partage, sous-dossier facultatif (ex. Donnees ou Donnees/Compta)": "SMB share: share name, optional subfolder (e.g. Data or Data/Finance)",
+"partage inconnu": "unknown share",
+"partage-restauration": "partage-restauration",
+"partage-verification": "partage-verification",
 "phrase de passe : 12 caractères minimum": "passphrase: 12 characters minimum",
 "phrase de passe incorrecte ou secrets altérés": "wrong passphrase or tampered secrets",
 "phrases de dépôt : {l}": "repository passphrases: {l}",
@@ -932,6 +1037,8 @@
 "plus de groupe d'accès": "no access group left",
 "plus de place sur le contrôleur de lecture de l'appliance": "no room left on the appliance's read controller",
 "point": "point",
+"point d'un partage de fichiers : restauration par /api/v1/shares/points/{id}/…": "file share point: restore through /api/v1/shares/points/{id}/…",
+"point de partage inconnu": "unknown share point",
 "point de restauration": "restore point",
 "point inconnu": "unknown point",
 "point inconnu ou supprimé": "unknown or deleted point",
@@ -939,8 +1046,11 @@
 "points de restauration": "restore points",
 "port invalide": "invalid port",
 "pour confirmer": "to confirm",
+"protocole : nfs ou smb": "protocol: nfs or smb",
+"protégé": "protected",
 "protégée": "protected",
 "protégées": "protected",
+"protégés": "protected",
 "préfixe manquant (ex. 192.0.2.20/24)": "missing prefix (e.g. 192.0.2.20/24)",
 "prêt": "ready",
 "puis détruite": "then destroyed",
@@ -951,6 +1061,7 @@
 "renseigner serveur, base de recherche et compte de liaison puis enregistrer": "fill in server, search base and bind account, then save",
 "restauration": "restore",
 "restaurée du point,": "restored from point,",
+"rpcclient absent de l'appliance": "rpcclient missing on the appliance",
 "rpo": "RPO",
 "rpo-prouve": "proven RPO",
 "ré-authentification OIDC requise (opération destructive)": "OIDC re-authentication required (destructive operation)",
@@ -967,6 +1078,7 @@
 "secret du client OIDC": "OIDC client secret",
 "secret du client OIDC absent (Administration › Accès)": "OIDC client secret missing (Administration › Access)",
 "secrets TOTP : {l}": "TOTP secrets: {l}",
+"serveur : nom DNS ou adresse IP": "server: DNS name or IP address",
 "serveur SMTP invalide": "invalid SMTP server",
 "serveur d'envoi inconnu": "unknown mail provider",
 "serveur ou export NFS invalide": "invalid NFS server or export",
@@ -979,6 +1091,7 @@
 "session annulée": "session cancelled",
 "session de navigation inconnue ou fermée": "unknown or closed browsing session",
 "session en cours": "running session",
+"session en cours sur ce partage": "session running on this share",
 "session inconnue": "unknown session",
 "session vSphere Client absente": "vSphere Client session missing",
 "sessions affichées": "sessions shown",
@@ -988,6 +1101,7 @@
 "snapshot": "snapshot",
 "snapshot + CBT": "snapshot + CBT",
 "snapshot d'activation du CBT": "CBT enabling snapshot",
+"snapshot du NAS": "NAS snapshot",
 "snapshot supprimé": "snapshot deleted",
 "snapshot supprimé (fin en erreur)": "snapshot deleted (ended in error)",
 "state OIDC invalide ou expiré": "invalid or expired OIDC state",
@@ -1008,12 +1122,15 @@
 "texte de la licence absent": "license text missing",
 "toujours actif": "always on",
 "tous les {d} j": "every {d} d",
+"tout le partage": "the whole share",
 "tout le vCenter": "whole vCenter",
 "toutes": "all",
 "toutes les {f} h": "every {f} h",
+"toutes les {n} h": "every {n} h",
 "un SLA de ce nom existe": "an SLA with this name exists",
 "un SLA s'affecte à un dossier de VM": "an SLA is assigned to a VM folder",
 "un SLA s'affecte à une VM, un dossier de VM ou un centre de données": "an SLA is assigned to a VM, a VM folder or a datacenter",
+"un partage porte déjà ce nom": "a share already has this name",
 "vCenter ajouté : {n} VM inventoriées.": "vCenter added: {n} VMs in inventory.",
 "vCenter déjà enregistré": "vCenter already registered",
 "vCenter inconnu": "unknown vCenter",
@@ -1023,26 +1140,34 @@
 "volume non navigable": "volume not browsable",
 "volume physique LVM sans métadonnées lisibles": "LVM physical volume without readable metadata",
 "vous": "you",
+"vss": "vss",
+"vérification en échec": "verification failed",
 "vérifié": "verified",
 "vérifiés": "verified",
+"{f} fichiers · {t} au total · {r} relus · {s} stockés": "{f} files · {t} in total · {r} read · {s} stored",
 "{f} h · {r} points": "{f} h · {r} points",
 "{f} libres sur {t}": "{f} free of {t}",
 "{l} libres sur {t}": "{l} free of {t}",
 "{n} VM, {p} protégées.": "{n} VMs, {p} protected.",
 "{n} changement(s). Une section absente du fichier n'est pas touchée et aucun objet absent n'est supprimé.": "{n} change(s). A section absent from the file is left untouched and no absent object is deleted.",
+"{n} modifié(s) pendant la lecture": "{n} changed while being read",
 "{n} résultat(s) en {ms} ms": "{n} result(s) in {ms} ms",
 "{n} élément(s) du volume {v} : copie dans l'invité par VMware Tools (la VM doit être allumée, Tools en marche). Droits, propriétaires et dates conservés ; ACL NTFS réappliquées sous Windows.": "{n} item(s) of volume {v}: copied into the guest through VMware Tools (the VM must be powered on with Tools running). Permissions, owners and dates kept; NTFS ACLs reapplied on Windows.",
 "{v} · point {p}": "{v} · point {p}",
 "· OIDC": "· OIDC",
 "· compte local": "· local account",
 "· jeton d'API": "· API token",
+"À la racine": "At the root",
 "À propos": "About",
 "À propos de kastel": "About kastel",
 "À saisir dans l'application si le QR code ne peut pas être scanné.": "Enter it in the app if the QR code cannot be scanned.",
 "À surveiller": "To watch",
+"Échec : {e}": "Failed: {e}",
 "Échecs de sauvegarde ou de test, RPO dépassé, dépôt ou vCenter injoignable. Une alerte acquittée réapparaît si le problème revient.": "Backup or test failures, RPO exceeded, repository or vCenter unreachable. An acknowledged alert comes back if the problem returns.",
 "Écraser le fichier existant": "Overwrite the existing file",
+"Écraser les fichiers existants": "Overwrite existing files",
 "Élément": "Item",
+"Éléments": "Items",
 "Émetteur": "Issuer",
 "Émetteur (issuer)": "Issuer",
 "Émetteur, client, groupes → rôles.": "Issuer, client, groups → roles.",
@@ -1057,6 +1182,7 @@
 "à jour ({v})": "up to date ({v})",
 "échec": "failed",
 "échec du test": "test failed",
+"écraser": "overwrite",
 "élément sélectionné": "item selected",
 "éléments sélectionnés": "items selected",
 "émetteur : URL https attendue": "issuer: https URL expected",
@@ -1076,6 +1202,10 @@
 [
 "snapshot avec quiescence refusé \\(([\\s\\S]*?)\\) : nouvel essai sans quiescence \\(cohérence brute\\)",
 "quiesced snapshot refused ({1}): retrying without quiescing (crash consistency)"
+],
+[
+"([\\s\\S]*?) fichiers, ([\\s\\S]*?) dossiers, ([\\s\\S]*?) Mio ; relus ([\\s\\S]*?), repris ([\\s\\S]*?), nouveaux blocs ([\\s\\S]*?), stockés ([\\s\\S]*?) Mio en ([\\s\\S]*?) s",
+"{1} files, {2} folders, {3} MiB; read {4}, reused {5}, new chunks {6}, stored {7} MiB in {8} s"
 ],
 [
 "([\\s\\S]*?) : type de disque non pris en charge \\(([\\s\\S]*?) ; RDM et disques indépendants exclus\\)",
@@ -1122,6 +1252,10 @@
 "{1}: a disk with the same UUID is already attached to the appliance ({2})"
 ],
 [
+"([\\s\\S]*?) fichier\\(s\\), ([\\s\\S]*?) dossier\\(s\\), ([\\s\\S]*?) Mio, ([\\s\\S]*?) existant\\(s\\) gardé\\(s\\), en ([\\s\\S]*?) s",
+"{1} file(s), {2} folder(s), {3} MiB, {4} existing kept, in {5} s"
+],
+[
 "disque du descripteur sans correspondance dans le point :(?: ([\\s\\S]*?))?",
 "descriptor disk with no match in the point: {1}"
 ],
@@ -1138,12 +1272,20 @@
 "logical volume {1}: segment \"{2}\" not supported in v0.1"
 ],
 [
+"([\\s\\S]*?) fichier\\(s\\) modifié\\(s\\) pendant la lecture \\(cohérence ([\\s\\S]*?)\\) :(?: ([\\s\\S]*?))?",
+"{1} file(s) changed while being read (consistency {2}): {3}"
+],
+[
 "suppression refusée : ([\\s\\S]*?) n'est pas une VM de test kastel",
 "deletion refused: {1} is not a kastel test VM"
 ],
 [
 "échange de code refusé par le fournisseur OIDC \\(HTTP ([\\s\\S]*?)\\)",
 "code exchange refused by the OIDC provider (HTTP {1})"
+],
+[
+"snapshot du NAS plus ancien que la fréquence du SLA :(?: ([\\s\\S]*?))?",
+"NAS snapshot older than the SLA frequency: {1}"
 ],
 [
 "([\\s\\S]*?):([\\s\\S]*?) ne présente pas le certificat de cette appliance \\(([\\s\\S]*?)\\)",
@@ -1202,6 +1344,10 @@
 "test VM powered on after {1} s of restore"
 ],
 [
+"([\\s\\S]*?) fichier\\(s\\) modifié\\(s\\) pendant la lecture :(?: ([\\s\\S]*?))?",
+"{1} file(s) changed while being read: {2}"
+],
+[
 "type de fichier interdit dans l'archive :(?: ([\\s\\S]*?))?",
 "forbidden file type in the archive: {1}"
 ],
@@ -1214,6 +1360,10 @@
 "file indexing of point {1} failed: {2}"
 ],
 [
+"cliché VSS indisponible \\(([\\s\\S]*?)\\) : autre méthode",
+"VSS shadow copy unavailable ({1}): another method"
+],
+[
 "extraction dans l'invité en échec \\(code ([\\s\\S]*?)\\)",
 "extraction in the guest failed (code {1})"
 ],
@@ -1224,6 +1374,10 @@
 [
 "aucun groupe AD donnant accès à kastel \\(([\\s\\S]*?)\\)",
 "no AD group granting access to kastel ({1})"
+],
+[
+"([\\s\\S]*?) fichiers et ([\\s\\S]*?) blocs relus et contrôlés :(?: ([\\s\\S]*?))?",
+"{1} files and {2} chunks read back and checked: {3}"
 ],
 [
 "montage du point refusé par le moteur :(?: ([\\s\\S]*?))?",
@@ -1280,6 +1434,10 @@
 [
 "vCenter ([\\s\\S]*?) non enregistré dans kastel",
 "vCenter {1} not registered in kastel"
+],
+[
+"([\\s\\S]*?) entrées indexées pour la recherche",
+"{1} entries indexed for search"
 ],
 [
 "affectation de ([\\s\\S]*?) : vCenter ([\\s\\S]*?) inconnu",
@@ -1394,6 +1552,18 @@
 "datastore {1} not on host {2}"
 ],
 [
+"cliché VSS créé et exposé :(?: ([\\s\\S]*?))?",
+"VSS shadow copy created and exposed: {1}"
+],
+[
+"cliché VSS refusé \\(FSRVP\\) :(?: ([\\s\\S]*?))?",
+"VSS shadow copy refused (FSRVP): {1}"
+],
+[
+"partage ([\\s\\S]*?) \\(([\\s\\S]*?), ([\\s\\S]*?) ([\\s\\S]*?)\\), SLA ([\\s\\S]*?), dépôt(?: ([\\s\\S]*?))?",
+"share {1} ({2}, {3} {4}), SLA {5}, repository {6}"
+],
+[
 "VM de test non supprimée :(?: ([\\s\\S]*?))?",
 "test VM not deleted: {1}"
 ],
@@ -1414,8 +1584,20 @@
 "snapshot {1}{2} created ({3} consistency)"
 ],
 [
+"([\\s\\S]*?) élément\\(s\\) illisible\\(s\\) :(?: ([\\s\\S]*?))?",
+"{1} unreadable item(s): {2}"
+],
+[
 "type de session inconnu :(?: ([\\s\\S]*?))?",
 "unknown session type: {1}"
+],
+[
+"cliché VSS non supprimé :(?: ([\\s\\S]*?))?",
+"VSS shadow copy not deleted: {1}"
+],
+[
+"snapshot du NAS utilisé :(?: ([\\s\\S]*?))?",
+"NAS snapshot used: {1}"
 ],
 [
 "VM ([\\s\\S]*?) \\(([\\s\\S]*?)\\) sur ([\\s\\S]*?), SLA ([\\s\\S]*?), dépôt(?: ([\\s\\S]*?))?",
@@ -1530,6 +1712,10 @@
 "repository {1} clean-up: {2}"
 ],
 [
+"point ([\\s\\S]*?) enregistré \\(([\\s\\S]*?), ([\\s\\S]*?)\\)",
+"point {1} saved ({2}, {3})"
+],
+[
 "SLA ([\\s\\S]*?) : dépôt ([\\s\\S]*?) inconnu",
 "SLA {1}: unknown repository {2}"
 ],
@@ -1590,6 +1776,10 @@
 "id_token rejected: {1}"
 ],
 [
+"point ([\\s\\S]*?) de ([\\s\\S]*?) → ([\\s\\S]*?)([\\s\\S]*?) \\(([\\s\\S]*?), ([\\s\\S]*?)\\)",
+"point {1} of {2} → {3}{4} ({5}, {6})"
+],
+[
 "TOTP de ([\\s\\S]*?) invalide",
 "invalid TOTP for {1}"
 ],
@@ -1636,6 +1826,10 @@
 [
 "([\\s\\S]*?):([\\s\\S]*?) injoignable :(?: ([\\s\\S]*?))?",
 "{1}:{2} unreachable: {3}"
+],
+[
+"avertissement :(?: ([\\s\\S]*?))?",
+"warning: {1}"
 ],
 [
 "compte ([\\s\\S]*?) créé \\(([\\s\\S]*?)\\)",
@@ -1690,6 +1884,10 @@
 "{1}: too long"
 ],
 [
+"illisible :(?: ([\\s\\S]*?))?",
+"unreadable: {1}"
+],
+[
 "bail NFC :(?: ([\\s\\S]*?))?",
 "NFC lease: {1}"
 ],
@@ -1702,12 +1900,28 @@
 "duplicate {1} {2}"
 ],
 [
+"version ([\\s\\S]*?) :(?: ([\\s\\S]*?))?",
+"{1} version: {2}"
+],
+[
+"([\\s\\S]*?) élément\\(s\\)",
+"{1} item(s)"
+],
+[
 "secrets :(?: ([\\s\\S]*?))?",
 "secrets: {1}"
 ],
 [
 "étiquette(?: ([\\s\\S]*?))?",
 "tag {1}"
+],
+[
+"([\\s\\S]*?) erreur\\(s\\)",
+"{1} error(s)"
+],
+[
+"([\\s\\S]*?) invalides",
+"invalid {1}"
 ],
 [
 "ERREUR :(?: ([\\s\\S]*?))?",
@@ -1720,6 +1934,10 @@
 [
 "([\\s\\S]*?) démarrée",
 "{1} powered on"
+],
+[
+"([\\s\\S]*?) invalide",
+"invalid {1}"
 ],
 [
 "dossier(?: ([\\s\\S]*?))?",

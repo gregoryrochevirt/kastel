@@ -11,10 +11,11 @@
   K.pages.files = {
     title: 'Recherche de fichiers',
     async render(el, q) {
-      el.append(K.pageHead(null, 'Recherche dans l\'index de tous les points (nom de fichier, jokers * et ?) : chaque résultat liste ses versions, d\'un clic on ouvre le point au bon dossier.'));
-      const vms = await K.get('/api/v1/vms?protected=true');
+      el.append(K.pageHead(null, 'Recherche dans l\'index de tous les points, VM et partages de fichiers (nom de fichier, jokers * et ?) : chaque résultat liste ses versions, d\'un clic on ouvre le point au bon dossier.'));
+      const [vms0, shares] = await Promise.all([K.get('/api/v1/vms?protected=true'), K.get('/api/v1/shares')]);
+      const vms = vms0.concat(shares.map((x) => ({ uuid: x.id, name: x.name + ' (' + K.t('partage') + ')' })));
       const motif = K.input({ type: 'search', class: 'input big', value: q.get('q') || '' });
-      const vm = K.select([['', K.t('Toutes les VM')]].concat(vms.map((v) => [v.uuid, v.name])), q.get('vm') || '');
+      const vm = K.select([['', K.t('Toutes les VM et tous les partages')]].concat(vms.map((v) => [v.uuid, v.name])), q.get('vm') || '');
       const kind = K.select([['', K.t('Fichiers et dossiers')], ['file', K.t('Fichiers')], ['dir', K.t('Dossiers')]], q.get('kind') || '');
       const dfrom = K.input({ type: 'date', value: q.get('from') || '' });
       const dto = K.input({ type: 'date', value: q.get('to') || '' });
@@ -37,7 +38,7 @@
             r.results.length ? K.table([
               { label: 'Nom', render: (x) => h('span', { class: 'btn-row' }, K.icon(x.is_dir ? 'folder' : 'file-text'), h('b', {}, x.name)) },
               { label: 'Chemin', render: (x) => h('span', { class: 'res-path' }, x.path) },
-              { label: 'VM', key: 'vm_name' },
+              { label: 'VM ou partage', render: (x) => h('span', { class: 'btn-row' }, K.icon(x.vm_uuid.startsWith('share-') ? 'folder-tree' : 'monitor', 'ico-sm'), x.vm_name) },
               { label: 'Versions (point · taille · modifié le)', render: (x) => h('div', { class: 'versions' }, x.versions.slice(0, 8).map((v) =>
                 h('button', { class: 'ver', type: 'button', title: K.t('Ouvrir le point {p} à ce dossier', { p: v.point_id }), onclick: () => openAt(v.point_id, x) },
                   K.icon('history', 'ico-sm'), K.date(v.point_created), h('span', { class: 'muted' }, x.is_dir ? '' : K.bytes(v.size)), h('span', { class: 'muted' }, K.date(v.mtime)))),
@@ -47,6 +48,11 @@
       };
       const openAt = async (pid, x) => {
         if (!K.can('operator')) { K.toast('Navigation réservée aux opérateurs.', 'warn'); return; }
+        if (x.vm_uuid.startsWith('share-')) {
+          const dir = x.is_dir ? x.path : x.path.split('/').slice(0, -1).join('/');
+          K.go('shares?point=' + enc(pid) + '&path=' + enc(dir.replace(/^\/+/, '')) + '&mark=' + enc(x.name));
+          return;
+        }
         const wait = K.modal('Ouverture du point', K.loading('Montage du point en lecture seule…'), [], { icon: 'folder-open', tone: 'restore' });
         try {
           const m = await K.post('/api/v1/points/' + enc(pid) + '/mount', {});
@@ -59,7 +65,7 @@
       };
       const form = h('form', { class: 'card', onsubmit: (e) => { e.preventDefault(); run(); } }, h('div', { class: 'card-body' },
         h('div', { class: 'search-hero' }, K.field('Motif', motif, 'ex. facture*.pdf, hosts, web.config'), h('button', { class: 'btn btn-primary', type: 'submit' }, K.icon('search'), 'Rechercher')),
-        h('div', { class: 'form-grid' }, K.field('VM', vm), K.field('Type', kind), K.field('Modifié à partir du', dfrom), K.field('Modifié jusqu\'au', dto), K.field('Taille minimale (Mio)', smin))));
+        h('div', { class: 'form-grid' }, K.field('VM ou partage', vm), K.field('Type', kind), K.field('Modifié à partir du', dfrom), K.field('Modifié jusqu\'au', dto), K.field('Taille minimale (Mio)', smin))));
       el.append(form, res);
       if (motif.value) run();
     }

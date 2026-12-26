@@ -1,5 +1,37 @@
 # Journal des versions
 
+## 0.3.0 — 2026-12-26
+
+Sauvegarde de partages de fichiers NFS et SMB (NAS, serveurs de fichiers Windows). Étude préalable :
+`docs/etude-partages-fichiers.md`.
+
+- Nouveau type de source *Protection › Partages de fichiers* : NFS 4.1 / 4.2 / 4 / 3 et SMB 3.1.1 / 3.0 / 2.1,
+  serveur, partage ou export, compte et domaine SMB, mot de passe chiffré (jamais réaffiché), chemins inclus et
+  motifs exclus, options de montage contrôlées (identifiants et `rw` refusés), SLA. API `/api/v1/shares` (liste,
+  ajout, modification, suppression, essai d'accès, sauvegarde) et `/api/v1/shares/points/{id}/…` (navigation,
+  restauration, téléchargement).
+- Cohérence : cliché VSS du serveur Windows demandé par FSRVP (`rpcclient fss_create_expose`, supprimé après la
+  lecture), snapshot du NAS le plus récent visible dans le partage (`.zfs/snapshot`, `.snapshot`, `~snapshot`,
+  `#snapshot`, `@Recently-Snapshot`, alerte s'il est plus vieux que la fréquence du SLA), sinon lecture directe avec
+  alerte sur les fichiers modifiés pendant la lecture ; méthode imposable (`vss`, `nas`). VSS : serveur membre d'un
+  domaine AD, désigné par son nom DNS (exigence Microsoft de « VSS for SMB File Shares »).
+- Moteur : commande `kastel files backup | list | cat | restore | verify` ; contenu des fichiers aligné sur les
+  blocs (dédoublonnage entre points, partages et VM), arborescence chiffrée `tree.jsonl.zst` (mode, propriétaires,
+  horodatages en ns, liens, attributs étendus dont `system.cifs_ntsd`, `system.nfs4_acl`, ACL POSIX), incrémental
+  permanent (fichier de même taille, mtime et ctime repris sans relecture), lecture parallèle. Format décrit dans
+  `docs/format-depot.md`.
+- Restauration de fichiers, de dossiers ou du partage complet vers l'origine ou un autre partage (sous-dossier,
+  écrasement facultatif, ré-authentification pour le partage complet ou l'écrasement), téléchargement (fichier seul
+  tel quel, sinon tar.gz PAX), vérification des empreintes (bouton et planification du SLA), recherche globale
+  commune avec les VM, rétention et nettoyage communs.
+- Planificateur : sauvegardes, vérifications et alertes de RPO des partages comme pour les VM.
+- Interface FR/EN, thème clair et sombre : page *Partages de fichiers*, navigation d'un point de partage, actions
+  propres aux points de partage dans *Points de restauration*, recherche « VM ou partage ».
+- Ports : 445/TCP (SMB, FSRVP), 2049/TCP (NFS), 111 + mountd (NFS 3) ; règles nftables d'exemple mises à jour.
+- OVA : paquets `cifs-utils` et `smbclient` (rpcclient).
+- Menu : hauteur des éléments 25 px (le menu tient sans défilement en 1366 × 768 avec la nouvelle page).
+
+
 ## 0.2.0 — 2026-12-26
 
 Accès administrateur aligné sur la règle commune des appliances (kstore 1.7.4 pour référence).

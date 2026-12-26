@@ -62,7 +62,7 @@ ROOTUUID="$(cat /proc/sys/kernel/random/uuid)"
 PAQUETS=linux-image-amd64,systemd-sysv,systemd-resolved,udev,dbus,open-vm-tools,python3-fastapi,python3-uvicorn,\
 python3-pyvmomi,python3-cryptography,python3-httpx,python3-jwt,python3-qrcode,ca-certificates,\
 nftables,iproute2,iputils-ping,iputils-arping,less,nano,e2fsprogs,xfsprogs,ntfs-3g,dmsetup,fuse3,nfs-common,\
-util-linux,initramfs-tools,zstd,passwd,login,sudo,systemd-timesyncd,sqlite3,openssh-server,lsof,curl,python3-pydantic,python3-yaml,python3-ldap3
+util-linux,initramfs-tools,zstd,passwd,login,sudo,systemd-timesyncd,sqlite3,openssh-server,lsof,curl,python3-pydantic,python3-yaml,python3-ldap3,cifs-utils,smbclient
 TMPDIR="$W" mmdebstrap --mode=unshare --variant=apt --components=main --include="$PAQUETS" \
   --customize-hook="mkdir -p \"\$1/opt/kastel/versions/$V\" \"\$1/usr/lib/kastel\"" \
   --customize-hook="copy-in $W/stage/kastel /opt/kastel/versions/$V" \

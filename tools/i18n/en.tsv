@@ -877,3 +877,94 @@ active	enabled
 inactive	disabled
 jeton d'API	API token
 inconnue	unknown
+Ajouter un partage	Add a share
+Ajouter un partage NFS ou SMB d'un NAS ou d'un serveur de fichiers Windows, puis lui affecter un SLA.	Add an NFS or SMB share from a NAS or a Windows file server, then assign it an SLA.
+Archive tar.gz en préparation, le téléchargement démarre ensuite.	tar.gz archive being prepared; the download starts next.
+Aucun (pas de sauvegarde planifiée)	None (no scheduled backup)
+Aucun partage	No share
+Automatique (VSS ou snapshot du NAS, sinon lecture directe)	Automatic (VSS or NAS snapshot, otherwise direct read)
+Autre partage	Another share
+Chaque point est une image complète de la VM ou du partage dans le dépôt (blocs adressés par leur contenu) : toute restauration part directement du point voulu.	Each point is a full image of the VM or share in the repository (content-addressed chunks): every restore starts directly from the chosen point.
+Chemins inclus (un par ligne)	Included paths (one per line)
+Chiffré sur l'appliance, jamais réaffiché.	Encrypted on the appliance, never shown again.
+Cliché VSS (FSRVP)	VSS shadow copy (FSRVP)
+Cliché VSS du serveur Windows (FSRVP), obligatoire	Windows server VSS shadow copy (FSRVP), required
+Cohérence voulue	Requested consistency
+Contenu du point lu dans le dépôt (rien n'est monté) ; cohérence : {c}.	Point content read from the repository (nothing is mounted); consistency: {c}.
+Droits, propriétaires, ACL (NTFS, POSIX, NFSv4), attributs étendus et dates sont réappliqués quand le partage cible le permet.	Permissions, owners, ACLs (NTFS, POSIX, NFSv4), extended attributes and dates are reapplied when the target share allows it.
+Décoché : un fichier déjà présent est gardé tel quel (signalé dans le journal).	Unchecked: an existing file is kept as is (reported in the log).
+Détail VSS	VSS details
+Enregistré (chiffré, jamais réaffiché) : vide = inchangé.	Saved (encrypted, never shown again): empty = unchanged.
+Essai de {n}	Test of {n}
+Exclus	Excluded
+Fréquence, rétention, vérification et dépôt communs avec les VM.	Frequency, retention, verification and repository shared with VMs.
+Inclus	Included
+Le partage {n} ne sera plus sauvegardé ; ses points restent dans le dépôt jusqu'à leur suppression.	Share {n} will no longer be backed up; its points stay in the repository until they are deleted.
+Lecture directe du partage vivant	Direct read of the live share
+Membre des Opérateurs de sauvegarde du serveur (lit tout, ACL comprises).	Member of the server's Backup Operators (reads everything, ACLs included).
+Modifier le partage {n}	Edit share {n}
+Montage en lecture seule, lecture de la racine…	Read-only mount, reading the root…
+Motifs exclus (un par ligne)	Excluded patterns (one per line)
+NFS : l'export doit autoriser l'adresse de l'appliance en lecture, sans « root squash » pour lire tous les fichiers (NFS 3 : ports 111 et mountd en plus de 2049).	NFS: the export must allow the appliance address read access, without root squash to read every file (NFS 3: ports 111 and mountd in addition to 2049).
+Nom DNS ou adresse IP du NAS ou du serveur de fichiers.	DNS name or IP address of the NAS or file server.
+Options de montage (facultatif)	Mount options (optional)
+Parcourir	Browse
+Partage	Share
+Partage ajouté.	Share added.
+Partage cible	Target share
+Partage d'origine	Original share
+Partage de fichiers	File share
+Partage enregistré.	Share saved.
+Partage joint et lisible en {ms} ms.	Share reached and readable in {ms} ms.
+Partage ou export	Share or export
+Partage supprimé.	Share deleted.
+Partages	Shares
+Partages NFS et SMB de NAS et de serveurs de fichiers Windows : incrémental permanent dédupliqué dans le dépôt, ACL et propriétaires conservés, cohérence par cliché VSS ou snapshot du NAS.	NFS and SMB shares from NAS and Windows file servers: deduplicated forever-incremental in the repository, ACLs and owners kept, consistency through VSS shadow copy or NAS snapshot.
+Partages de fichiers	File shares
+Recherche dans l'index de tous les points, VM et partages de fichiers (nom de fichier, jokers * et ?) : chaque résultat liste ses versions, d'un clic on ouvre le point au bon dossier.	Search the index of every point, VMs and file shares (file name, * and ? wildcards): each result lists its versions; one click opens the point at the right folder.
+Relatif à la racine du partage cible, créé au besoin ; vide : emplacement d'origine.	Relative to the target share root, created if needed; empty: original location.
+Restauration de partage	Share restore
+Restaurer des fichiers	Restore files
+Restaurer le partage complet	Restore the whole share
+Restaurer le partage…	Restore the share…
+SMB : un serveur Windows membre d'un domaine, désigné par son nom DNS, avec le rôle « Agent VSS du serveur de fichiers » permet un cliché VSS cohérent ; ACL NTFS et propriétaires sauvegardés (descripteur de sécurité : propriétaire, groupe, DACL).	SMB: a domain-joined Windows server, named by its DNS name, with the "File Server VSS Agent Service" role allows a consistent VSS shadow copy; NTFS ACLs and owners backed up (security descriptor: owner, group, DACL).
+Sauvegarde de partage	Share backup
+Snapshot du NAS	NAS snapshot
+Snapshot du NAS, obligatoire	NAS snapshot, required
+Sous-dossier de destination	Destination subfolder
+Supprimer le partage	Delete the share
+Tester l'accès	Test access
+Toutes les VM et tous les partages	All VMs and shares
+Téléchargement lancé.	Download started.
+VM ou partage	VM or share
+Vide : tout le partage. ex. Compta, RH/Contrats	Empty: the whole share. e.g. Finance, HR/Contracts
+Vérification de partage	Share verification
+Vérifier les empreintes	Verify checksums
+aucun visible	none visible
+cliché VSS (FSRVP)	VSS shadow copy (FSRVP)
+cliché VSS du serveur (FSRVP)	server VSS shadow copy (FSRVP)
+ex. *.tmp, ~$*, Thumbs.db ; snapshots et corbeilles toujours exclus.	e.g. *.tmp, ~$*, Thumbs.db; snapshots and recycle bins always excluded.
+ex. Donnees ou Donnees/Compta	e.g. Data or Data/Finance
+ex. /mnt/tank/donnees	e.g. /mnt/tank/data
+ex. EXEMPLE ou exemple.lan ; vide : compte local du serveur.	e.g. EXAMPLE or example.lan; empty: server local account.
+ex. sec=krb5i, seal, port=1445 ; identifiants et rw refusés.	e.g. sec=krb5i, seal, port=1445; credentials and rw refused.
+lecture directe	direct read
+lecture directe (sans cliché)	direct read (no snapshot)
+non protégé	not protected
+protégé	protected
+protégés	protected
+snapshot du NAS	NAS snapshot
+tout le partage	the whole share
+toutes les {n} h	every {n} h
+{f} fichiers · {t} au total · {r} relus · {s} stockés	{f} files · {t} in total · {r} read · {s} stored
+{n} modifié(s) pendant la lecture	{n} changed while being read
+À la racine	At the root
+Échec : {e}	Failed: {e}
+Écraser les fichiers existants	Overwrite existing files
+Éléments	Items
+Restaurer…	Restore…
+partage	share
+disponible	available
+indisponible	unavailable
+ACL NTFS lisibles	NTFS ACLs readable
+SMB (Windows, NAS)	SMB (Windows, NAS)

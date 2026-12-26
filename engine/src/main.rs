@@ -14,7 +14,7 @@ use kastel::crypto::KdfParams;
 use kastel::http::{parse_header, parse_pin, HttpOpts, TlsMode};
 use kastel::repo::{self, check_name, KeySource, Repo, DEFAULT_CHUNK_SIZE};
 use kastel::restore::{self, Ctx, UploadArgs};
-use kastel::{gc, mount, ovf};
+use kastel::{files, gc, mount, ovf};
 
 #[derive(Parser)]
 #[command(name = "kastel", version, about = "kastel : moteur de sauvegarde et outil de restauration autonome (AGPL-3.0-or-later)")]
@@ -219,8 +219,89 @@ enum Cmd {
         #[arg(long)]
         read_data: bool,
     },
+    /// Partage de fichiers : sauvegarde d'une arborescence, liste, lecture, restauration, vérification
+    Files {
+        #[command(subcommand)]
+        cmd: FilesCmd,
+    },
     /// Version
     Version,
+}
+
+#[derive(Subcommand)]
+enum FilesCmd {
+    /// Sauvegarde d'un dossier (partage monté en lecture seule) dans un point
+    Backup {
+        #[arg(long)]
+        vm: String,
+        #[arg(long)]
+        point: String,
+        #[arg(long)]
+        source: PathBuf,
+        /// Point parent (fichiers inchangés repris sans relecture)
+        #[arg(long)]
+        parent: Option<String>,
+        /// Chemin ou motif inclus (répétable ; aucun = tout)
+        #[arg(long)]
+        include: Vec<String>,
+        /// Motif exclu (répétable) : *.tmp, ~$*, dossier/**
+        #[arg(long)]
+        exclude: Vec<String>,
+        /// Ne pas lire les attributs étendus (ACL)
+        #[arg(long)]
+        no_xattrs: bool,
+        #[arg(long, default_value_t = 4)]
+        threads: usize,
+    },
+    /// Arborescence d'un point, JSON par ligne
+    List {
+        #[arg(long)]
+        vm: String,
+        #[arg(long)]
+        point: String,
+        /// Préfixe de chemin (répétable)
+        #[arg(long)]
+        path: Vec<String>,
+    },
+    /// Un fichier d'un point sur la sortie standard
+    Cat {
+        #[arg(long)]
+        vm: String,
+        #[arg(long)]
+        point: String,
+        #[arg(long)]
+        path: String,
+    },
+    /// Restauration de fichiers et dossiers (tout le point sans --path)
+    Restore {
+        #[arg(long)]
+        vm: String,
+        #[arg(long)]
+        point: String,
+        #[arg(long)]
+        dest: PathBuf,
+        #[arg(long)]
+        path: Vec<String>,
+        /// Écraser les fichiers existants (sinon ils sont gardés)
+        #[arg(long)]
+        overwrite: bool,
+        /// Ne pas restaurer propriétaires
+        #[arg(long)]
+        no_owner: bool,
+        /// Ne pas restaurer les attributs étendus (ACL)
+        #[arg(long)]
+        no_xattrs: bool,
+        /// Préfixe retiré des chemins restaurés (dossier choisi restauré à la racine de --dest)
+        #[arg(long)]
+        strip: Option<String>,
+    },
+    /// Relit et contrôle chaque fichier et chaque bloc d'un point
+    Verify {
+        #[arg(long)]
+        vm: String,
+        #[arg(long)]
+        point: String,
+    },
 }
 
 #[derive(Subcommand)]
@@ -499,6 +580,52 @@ fn run(cli: Cli) -> Result<()> {
             let r = open(&cli)?;
             out(serde_json::to_value(gc::gc(&r, *dry_run)?)?);
         }
+        Cmd::Files { cmd } => match cmd {
+            FilesCmd::Backup { vm, point, source, parent, include, exclude, no_xattrs, threads } => {
+                let r = open(&cli)?;
+                let st = files::backup_files(&r, &files::FilesBackupArgs {
+                    vm: vm.clone(), point: point.clone(), source: source.clone(), parent: parent.clone(),
+                    include: include.clone(), exclude: exclude.clone(), xattrs: !*no_xattrs,
+                    threads: (*threads).clamp(1, 64), quiet: cli.quiet,
+                })?;
+                out(serde_json::to_value(st)?);
+            }
+            FilesCmd::List { vm, point, path } => {
+                names(vm, point)?;
+                let r = open(&cli)?;
+                let mut so = std::io::BufWriter::new(std::io::stdout().lock());
+                files::list(&r, vm, point, path, &mut so)?;
+                so.flush()?;
+            }
+            FilesCmd::Cat { vm, point, path } => {
+                names(vm, point)?;
+                let r = open(&cli)?;
+                let mut so = std::io::BufWriter::with_capacity(1 << 20, std::io::stdout().lock());
+                let n = files::cat(&r, vm, point, path, &mut so)?;
+                so.flush()?;
+                eprintln!("{}", json!({"result": {"bytes_out": n}}));
+            }
+            FilesCmd::Restore { vm, point, dest, path, overwrite, no_owner, no_xattrs, strip } => {
+                names(vm, point)?;
+                let r = open(&cli)?;
+                let _lock = r.lock(false, "restauration de fichiers")?;
+                let st = files::restore_files(&r, &files::RestoreFilesArgs {
+                    vm, point, dest, paths: path.clone(), overwrite: *overwrite, owner: !*no_owner, xattrs: !*no_xattrs,
+                    strip: strip.clone(),
+                })?;
+                out(serde_json::to_value(st)?);
+            }
+            FilesCmd::Verify { vm, point } => {
+                names(vm, point)?;
+                let r = open(&cli)?;
+                let v = files::verify(&r, vm, point, cli.quiet)?;
+                let ok = v["ok"] == true;
+                out(v);
+                if !ok {
+                    std::process::exit(2);
+                }
+            }
+        },
         Cmd::Check { read_data } => {
             let r = open(&cli)?;
             let st = gc::check(&r, *read_data, cli.quiet)?;

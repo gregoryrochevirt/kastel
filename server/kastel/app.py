@@ -14,8 +14,8 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import (__version__, auth, backup, config, db, engine, fileindex, filerestore, jobs, maj, mounts, repos,
-               restore, retention, scheduler, sla, syslogout, verify, vsphere)
+from . import (__version__, auth, backup, config, db, engine, fileindex, filerestore, jobs, maj, mounts, partages,
+               repos, restore, retention, scheduler, sla, syslogout, verify, vsphere)
 
 STATIC = os.path.join(os.path.dirname(__file__), 'static')
 app = FastAPI(title='kastel', version=__version__, docs_url='/api/docs', redoc_url=None,
@@ -389,10 +389,10 @@ def _point_public(p: dict) -> dict:
                               'consistency', 'bytes_read', 'bytes_stored', 'provisioned', 'verified', 'verified_at',
                               'indexed', 'files', 'session_id')} | {
         'verify_detail': json.loads(p['verify_detail']) if p['verify_detail'] else None,
-        'disks': m.get('disks', []), 'vm': {k: m['vm'].get(k) for k in ('name', 'guest_id', 'guest_full_name',
-                                                                          'num_cpu', 'memory_mb', 'firmware',
-                                                                          'host', 'datastore', 'nics')},
-        'sla': m.get('sla')}
+        'disks': m.get('disks', []), 'vm': {k: (m.get('vm') or {}).get(k) for k in (
+            'name', 'guest_id', 'guest_full_name', 'num_cpu', 'memory_mb', 'firmware', 'host', 'datastore', 'nics')},
+        'sla': m.get('sla'), 'type': m.get('type', 'vm'), 'share': m.get('share'), 'stats': m.get('stats'),
+        'warnings': m.get('warnings'), 'consistency_detail': m.get('consistency_detail')}
 
 
 @app.get('/api/v1/points')
@@ -410,6 +410,11 @@ def _point(pid: str) -> dict:
     if not p:
         raise HTTPException(404, 'point inconnu')
     return p
+
+
+def _pas_partage(p: dict) -> None:
+    if p['vm_uuid'].startswith('share-'):
+        raise HTTPException(400, 'point d\'un partage de fichiers : restauration par /api/v1/shares/points/{id}/…')
 
 
 @app.get('/api/v1/points/{pid}')
@@ -430,6 +435,7 @@ class RestoreIn(BaseModel):
 @app.post('/api/v1/points/{pid}/restore')
 def point_restore(pid: str, b: RestoreIn, request: Request, u: auth.User = OPERATOR):
     p = _point(pid)
+    _pas_partage(p)
     sid = restore.submit(pid, b.name, u.name, b.host, b.datastore, b.network, b.power_on, b.keep_mac,
                          b.connect_nics)
     db.audit(u.name, ip_of(request), 'vm.restaurer.demande', p['vm_name'], {'point': pid, 'vers': b.name,
@@ -444,7 +450,10 @@ class TestIn(BaseModel):
 @app.post('/api/v1/points/{pid}/test')
 def point_test(pid: str, request: Request, b: TestIn | None = None, u: auth.User = OPERATOR):
     p = _point(pid)
-    sid = verify.submit(pid, u.name, b.network if b else None)
+    if p['vm_uuid'].startswith('share-'):
+        sid = partages.submit_verify(pid, u.name)
+    else:
+        sid = verify.submit(pid, u.name, b.network if b else None)
     db.audit(u.name, ip_of(request), 'point.tester.demande', p['vm_name'], {'point': pid, 'session': sid})
     return {'session': sid}
 
@@ -463,7 +472,7 @@ def point_delete(pid: str, b: ReauthIn, u: auth.User = ADMIN):
 # ============================================================================================== fichiers
 @app.post('/api/v1/points/{pid}/mount')
 def point_mount(pid: str, u: auth.User = OPERATOR):
-    _point(pid)
+    _pas_partage(_point(pid))
     try:
         s = mounts.open_point(pid, u.name)
     except mounts.MountError as e:
@@ -592,10 +601,127 @@ def search(q: str, vm: str | None = None, mtime_from: int | None = None, mtime_t
 
 @app.post('/api/v1/points/{pid}/reindex')
 def point_reindex(pid: str, u: auth.User = OPERATOR):
-    _point(pid)
-    n = fileindex.index_point(pid)
+    p = _point(pid)
+    n = partages.indexer(pid) if p['vm_uuid'].startswith('share-') else fileindex.index_point(pid)
     db.audit(u.name, '-', 'point.indexer', pid, {'entrees': n})
     return {'files': n}
+
+
+# ============================================================================================== partages de fichiers
+class ShareIn(BaseModel):
+    name: str | None = Field(None, max_length=64)
+    protocol: str | None = None
+    server: str | None = Field(None, max_length=253)
+    path: str | None = Field(None, max_length=1000)
+    version: str | None = None
+    username: str | None = Field(None, max_length=104)
+    domain: str | None = Field(None, max_length=255)
+    password: str | None = Field(None, max_length=500)
+    include: list[str] | None = Field(None, max_length=100)
+    exclude: list[str] | None = Field(None, max_length=100)
+    consistency: str | None = None
+    sla_id: str | None = None
+    options: str | None = Field(None, max_length=300)
+
+
+def _share_err(fn, *a):
+    try:
+        return fn(*a)
+    except partages.ShareError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get('/api/v1/shares')
+def shares_list(_: auth.User = READER):
+    return partages.liste()
+
+
+@app.post('/api/v1/shares')
+def share_add(b: ShareIn, u: auth.User = ADMIN):
+    return _share_err(partages.creer, b.model_dump(), u.name)
+
+
+@app.get('/api/v1/shares/{sid}')
+def share_get(sid: str, _: auth.User = READER):
+    return _share_err(lambda: partages.public(partages.get(sid)))
+
+
+@app.put('/api/v1/shares/{sid}')
+def share_update(sid: str, b: ShareIn, u: auth.User = ADMIN):
+    return _share_err(partages.modifier, sid, b.model_dump(), u.name)
+
+
+@app.delete('/api/v1/shares/{sid}')
+def share_delete(sid: str, u: auth.User = ADMIN):
+    _share_err(partages.supprimer, sid, u.name)
+    return {'ok': True}
+
+
+@app.post('/api/v1/shares/{sid}/test')
+def share_test(sid: str, u: auth.User = OPERATOR):
+    try:
+        out = partages.tester(sid)
+    except (partages.ShareError, OSError, subprocess.SubprocessError) as e:
+        out = {'ok': False, 'error': str(e)}
+    db.audit(u.name, '-', 'share.test', sid, {'ok': out['ok']}, result='ok' if out['ok'] else 'échec')
+    return out
+
+
+@app.post('/api/v1/shares/{sid}/backup')
+def share_backup(sid: str, request: Request, u: auth.User = OPERATOR):
+    r = _share_err(partages.get, sid)
+    s = _share_err(partages.submit_backup, sid, u.name, 'manuel')
+    db.audit(u.name, ip_of(request), 'share.backup', r['name'], {'session': s})
+    return {'session': s}
+
+
+@app.get('/api/v1/shares/points/{pid}/ls')
+def share_ls(pid: str, path: str = '', _: auth.User = OPERATOR):
+    try:
+        return partages.parcourir(pid, path)
+    except (partages.ShareError, engine.EngineError) as e:
+        raise HTTPException(400, str(e))
+
+
+class ShareRestoreIn(BaseModel):
+    paths: list[str] = Field(default_factory=list, max_length=1000)   # vide : partage complet
+    target: str = 'origine'                                            # origine | autre
+    share_id: str | None = None
+    destination: str = Field('', max_length=1000)
+    overwrite: bool = False
+    totp: str | None = None
+
+
+@app.post('/api/v1/shares/points/{pid}/restore')
+def share_restore(pid: str, b: ShareRestoreIn, request: Request, u: auth.User = OPERATOR):
+    if not b.paths or b.overwrite:
+        auth.require_reauth(u, b.totp)       # partage complet ou écrasement : ré-authentification
+    s = _share_err(partages.submit_restore, pid, b.paths, b.target, b.share_id, b.destination, b.overwrite, u.name)
+    db.audit(u.name, ip_of(request), 'share.restore.demande', pid,
+             {'paths': b.paths[:20], 'target': b.target, 'share': b.share_id, 'overwrite': b.overwrite, 'session': s})
+    return {'session': s}
+
+
+class ShareDownloadIn(BaseModel):
+    paths: list[str] = Field(min_length=1, max_length=1000)
+
+
+@app.post('/api/v1/shares/points/{pid}/download')
+def share_download(pid: str, b: ShareDownloadIn, u: auth.User = OPERATOR):
+    tok = _share_err(partages.creer_lien, pid, b.paths, u.name)
+    return {'url': f'/dl/partage/{tok}', 'expires_in': partages.LIEN_TTL}
+
+
+@app.get('/dl/partage/{tok}')
+def share_dl(tok: str):
+    from starlette.background import BackgroundTask
+    import shutil
+    try:
+        f, nom, mime, tmp = partages.preparer(tok)
+    except (partages.ShareError, engine.EngineError) as e:
+        raise HTTPException(404, str(e))
+    return FileResponse(f, media_type=mime, filename=nom,
+                        background=BackgroundTask(shutil.rmtree, tmp, ignore_errors=True))
 
 
 # ============================================================================================== sessions, alertes

@@ -75,6 +75,7 @@
   };
 
   K.pointActions = function (p, vcId, after) {
+    if (p.type === 'fichiers' && K.sharePointActions) return K.sharePointActions(p, after);
     if (!K.can('operator')) return [];
     return [
       K.btn('Restaurer la VM…', () => K.restoreVm(p, vcId), 'btn-sm', {}, 'rotate-ccw'),
@@ -167,14 +168,14 @@
       const [pts, vms] = await Promise.all([K.get('/api/v1/points'), K.get('/api/v1/vms')]);
       const vc = {}; for (const v of vms) vc[v.uuid] = v.vcenter_id;
       const verified = pts.filter((p) => p.verified === 'vérifié').length;
-      el.append(K.pageHead(null, 'Chaque point est une image complète de la VM dans le dépôt (blocs adressés par leur contenu) : toute restauration part directement du point voulu.', null,
+      el.append(K.pageHead(null, 'Chaque point est une image complète de la VM ou du partage dans le dépôt (blocs adressés par leur contenu) : toute restauration part directement du point voulu.', null,
         { stats: [[null, String(pts.length), 'points'], [null, String(verified), 'vérifiés'], [null, K.bytes(pts.reduce((a, p) => a + p.bytes_stored, 0)), 'stockés']] }));
       const byVm = {};
       for (const p of pts) (byVm[p.vm_name] = byVm[p.vm_name] || []).push(p);
       const names = Object.keys(byVm).sort();
       if (!names.length) { el.append(K.empty('history', 'Aucun point de restauration', 'Les points apparaissent après la première sauvegarde d\'une VM protégée.')); return; }
       for (const n of names) {
-        el.append(K.card(n, K.pointsTable(byVm[n], vc[byVm[n][0].vm_uuid], () => K.refresh()), null, 'monitor'));
+        el.append(K.card(n, K.pointsTable(byVm[n], vc[byVm[n][0].vm_uuid], () => K.refresh()), null, byVm[n][0].type === 'fichiers' ? 'folder-tree' : 'monitor'));
       }
     }
   };

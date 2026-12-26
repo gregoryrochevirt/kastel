@@ -127,6 +127,7 @@ K.SECTIONS = [
   { key: 'architecture', label: 'Architecture', icon: 'waypoints', group: 'Vue d\'ensemble', sec: 'dashboard' },
   { key: 'sessions', label: 'Sessions', icon: 'activity', group: 'Vue d\'ensemble', sec: 'activity' },
   { key: 'vms', label: 'Machines virtuelles', icon: 'monitor', group: 'Protection', sec: 'protect' },
+  { key: 'shares', label: 'Partages de fichiers', icon: 'folder-tree', group: 'Protection', sec: 'protect' },
   { key: 'points', label: 'Points de restauration', icon: 'history', group: 'Protection', sec: 'protect' },
   { key: 'slas', label: 'SLA', icon: 'calendar-clock', group: 'Protection', sec: 'protect' },
   { key: 'files', label: 'Recherche de fichiers', icon: 'search', group: 'Restauration', sec: 'restore' },

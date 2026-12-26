@@ -66,6 +66,39 @@ seules les VM nommées `…-kastel-test-<point>` ET portant l'annotation de rest
   étendus et ACL ; Windows : archive zip extraite par PowerShell, descripteurs de sécurité NTFS et dates réappliqués.
   Les identifiants de l'invité ne sont gardés qu'en mémoire le temps de la session.
 
+## Partages de fichiers (NFS, SMB)
+
+*Protection › Partages de fichiers* : partages NFS (4.1, 4.2, 4, 3) et SMB (3.1.1, 3.0, 2.1) de NAS (QNAP, Synology,
+TrueNAS, NetApp…) et de serveurs de fichiers Windows, sauvegardés dans le même dépôt que les VM.
+
+- **Ajouter un partage** (administrateur) : nom, protocole et version, serveur, nom du partage SMB (sous-dossier
+  facultatif, `Donnees/Compta`) ou export NFS (`/mnt/tank/donnees`), compte SMB (domaine facultatif ; de préférence
+  membre des *Opérateurs de sauvegarde* du serveur pour lire tous les fichiers et leurs ACL), mot de passe chiffré
+  sur l'appliance et jamais réaffiché, chemins inclus et motifs exclus (un par ligne, jokers `*` `?`), options de
+  montage (identifiants et `rw` refusés), cohérence, SLA. Dossiers de snapshots et corbeilles (`.zfs`, `.snapshot`,
+  `~snapshot`, `#snapshot`, `@Recently-Snapshot`, `@Recycle`, `#recycle`, `$RECYCLE.BIN`, `System Volume
+  Information`) toujours exclus. NFS : l'export doit autoriser l'adresse de l'appliance, sans *root squash* pour lire
+  tous les fichiers.
+- **Tester l'accès** : montage en lecture seule, éléments de la racine, snapshot du NAS visible, ACL NTFS lisibles,
+  disponibilité du cliché VSS.
+- **Cohérence** : *automatique* = cliché VSS du serveur Windows par FSRVP (rôle « Agent VSS du serveur de fichiers »
+  requis sur le serveur ; exigences Microsoft : serveur membre d'un domaine Active Directory, compte du domaine membre
+  des *Opérateurs de sauvegarde* ou des *Administrateurs* du serveur, serveur désigné par son nom DNS — un serveur en
+  groupe de travail refuse la demande et la sauvegarde passe en lecture directe), sinon snapshot du NAS le plus récent visible dans le partage, sinon lecture directe du
+  partage vivant (un fichier modifié pendant sa lecture est signalé par une alerte) ; *VSS* et *snapshot du NAS*
+  rendent la méthode obligatoire (échec sinon). La méthode utilisée est affichée sur chaque point.
+- **Sauvegarde** : planifiée par le SLA (fréquence, fenêtre, rétention, vérification, dépôt communs avec les VM) ou
+  *Sauvegarder maintenant*. Incrémental permanent : un fichier de même taille et mêmes dates que dans le point
+  précédent n'est pas relu ; blocs dédoublonnés avec tout le dépôt. Conservés : droits, propriétaires,
+  horodatages, liens symboliques, attributs étendus, ACL POSIX et NFSv4, descripteur de sécurité NTFS
+  (propriétaire, groupe, DACL ; l'indicateur « hérité automatiquement » du descripteur n'est pas réappliqué).
+- **Parcourir** un point (lu dans le dépôt, rien n'est monté), **télécharger** (fichier seul tel quel, sinon
+  archive tar.gz), **restaurer** des fichiers ou dossiers, ou **le partage complet**, vers l'origine ou un autre
+  partage enregistré (sous-dossier au choix ; fichiers existants gardés sauf *Écraser*). Partage complet ou
+  écrasement : ré-authentification. La recherche globale trouve aussi les fichiers des partages.
+- **Vérifier les empreintes** : chaque bloc de chaque fichier relu et contrôlé ; planifié comme le test de
+  restaurabilité des VM (*point vérifié*).
+
 ## Outil de restauration autonome
 
 Le dépôt se lit sans l'appliance, avec le binaire `kastel` (dans l'OVA : `/usr/bin/kastel`) et la phrase de passe

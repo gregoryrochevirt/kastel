@@ -79,6 +79,27 @@ def tick(now: float | None = None):
             ref = proven['created'] if proven else pts[-1]['created']
             if now - ref > marge:
                 db.alert('warning', 'rpo-prouve', vm['name'], 'RPO prouvé dépassé : aucun point vérifié récent')
+    tick_partages(slas, now)
+
+
+def tick_partages(slas: dict, now: float):
+    """Partages de fichiers : même fréquence, fenêtre, vérification (relecture des empreintes) et RPO que les VM."""
+    from . import partages
+    for sh in db.q('SELECT * FROM share WHERE sla_id IS NOT NULL'):
+        s = slas.get(sh['sla_id'])
+        if not s:
+            continue
+        pts = db.q('SELECT * FROM point WHERE vm_uuid=? AND repository_id=? AND forgotten IS NULL '
+                   'ORDER BY created DESC', (sh['id'], s['repository_id']))
+        if jobs.active_for(sh['id']) is None and due_backup(sh, s, pts[0] if pts else None, now):
+            if not (sh['last_error'] and sh['last_attempt'] and now - sh['last_attempt'] < 1800):
+                partages.submit_backup(sh['id'], 'planificateur', 'SLA')
+        t = due_test(s, pts, now)
+        if t and jobs.active_for(f'test:{sh["id"]}') is None and jobs.active_for(sh['id']) is None:
+            partages.submit_verify(t['id'], 'planificateur')
+        if pts and now - pts[0]['created'] > 2 * s['frequency_hours'] * 3600:
+            db.alert('warning', 'rpo', sh['name'], f'RPO dépassé : dernier point il y a '
+                     f'{int((now - pts[0]["created"]) // 3600)} h (SLA {s["name"]} : {s["frequency_hours"]} h)')
 
 
 def loop():

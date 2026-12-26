@@ -5,6 +5,7 @@
 
 pub mod backup;
 pub mod crypto;
+pub mod files;
 pub mod gc;
 pub mod http;
 pub mod index;

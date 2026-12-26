@@ -55,6 +55,11 @@ CREATE TABLE IF NOT EXISTS point(
   verified TEXT NOT NULL DEFAULT 'non vérifié', verified_at INTEGER, verify_session TEXT, verify_detail TEXT,
   indexed INTEGER NOT NULL DEFAULT 0, files INTEGER NOT NULL DEFAULT 0, manifest TEXT NOT NULL, forgotten INTEGER);
 CREATE INDEX IF NOT EXISTS point_vm ON point(vm_uuid, created);
+CREATE TABLE IF NOT EXISTS share(
+  id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE, protocol TEXT NOT NULL, server TEXT NOT NULL, path TEXT NOT NULL,
+  version TEXT NOT NULL, username TEXT NOT NULL DEFAULT '', domain TEXT NOT NULL DEFAULT '',
+  include TEXT NOT NULL DEFAULT '[]', exclude TEXT NOT NULL DEFAULT '[]', consistency TEXT NOT NULL DEFAULT 'auto',
+  sla_id TEXT, options TEXT NOT NULL DEFAULT '', created INTEGER NOT NULL, last_attempt INTEGER, last_error TEXT);
 CREATE TABLE IF NOT EXISTS session(
   id TEXT PRIMARY KEY, kind TEXT NOT NULL, target TEXT NOT NULL, target_name TEXT NOT NULL, actor TEXT NOT NULL,
   state TEXT NOT NULL, progress REAL NOT NULL DEFAULT 0, created INTEGER NOT NULL, started INTEGER, ended INTEGER,
