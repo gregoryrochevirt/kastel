@@ -429,3 +429,9 @@ vss	vss
 partage-restauration	partage-restauration
 partage-verification	partage-verification
 {} élément(s)	{} item(s)
+systeme	system
+apt-get install : {}	apt-get install: {}
+paquets toujours absents après l'installation : {}	packages still missing after installation: {}
+échec : {}	failed: {}
+installation des paquets non lancée : {}	package installation not started: {}
+paquets de la version {} non installés : {}	packages of version {} not installed: {}

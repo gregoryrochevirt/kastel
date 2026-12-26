@@ -184,6 +184,17 @@ def console_prete() -> None:
         os.chmod(SUDOERS, 0o440)
 
 
+def console_sans_mot_de_passe() -> bool:
+    """Vrai si kastel-ops existe et n'a pas de mot de passe utilisable (verrouillé ou vide) : « passwd -S » donne
+    L (locked), NP (no password) ou P (password)."""
+    try:
+        r = subprocess.run(['passwd', '-S', CONSOLE], capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    champs = r.stdout.split()
+    return r.returncode == 0 and len(champs) > 1 and champs[1] in ('L', 'NP')
+
+
 def mot_de_passe_console(pw: str) -> str:
     try:
         subprocess.run(['chpasswd'], input=f'{CONSOLE}:{pw}\n', text=True, check=True, capture_output=True)
@@ -251,6 +262,12 @@ def main() -> int:
         etat['adresse'] = adresse
         etat['empreinte'] = fp
     ssh(p.get('kastel.ssh_key', ''))
+    try:
+        from . import dependances
+        if dependances.besoin():         # mise à jour depuis une OVA plus ancienne (paquets du fichier .kastel)
+            journal('; '.join(dependances.installer()['fait']))
+    except Exception as e:  # noqa: BLE001 - le démarrage continue ; le service relance l'installation
+        journal(f'paquets embarqués : {e}')
     try:
         console_prete()
     except OSError as e:

@@ -199,8 +199,28 @@ pub fn read_xattrs(p: &Path) -> Vec<(String, String)> {
     out
 }
 
+/// Descripteur NTFS (`system.cifs_ntsd`, auto-relatif : révision, Sbz1, contrôle sur 16 bits) : le serveur SMB
+/// efface l'indicateur « DACL héritée automatiquement » (SE_DACL_AUTO_INHERITED, 0x0400) à l'écriture si la
+/// demande SE_DACL_AUTO_INHERIT_REQ (0x0100) ne l'accompagne pas ; idem pour la SACL (0x0800 / 0x0200).
+pub fn ntsd_pour_ecriture(mut v: Vec<u8>) -> Vec<u8> {
+    if v.len() >= 4 {
+        let mut c = u16::from_le_bytes([v[2], v[3]]);
+        if c & 0x0400 != 0 {
+            c |= 0x0100;
+        }
+        if c & 0x0800 != 0 {
+            c |= 0x0200;
+        }
+        v[2..4].copy_from_slice(&c.to_le_bytes());
+    }
+    v
+}
+
 fn write_xattr(p: &Path, name: &str, b64: &str) -> Result<()> {
-    let v = B64.decode(b64)?;
+    let mut v = B64.decode(b64)?;
+    if name == "system.cifs_ntsd" {
+        v = ntsd_pour_ecriture(v);
+    }
     let c = cpath(p)?;
     let cn = CString::new(name)?;
     let r = unsafe { libc::lsetxattr(c.as_ptr(), cn.as_ptr(), v.as_ptr() as *const libc::c_void, v.len(), 0) };
@@ -729,6 +749,17 @@ pub fn cat(repo: &Repo, vm: &str, point: &str, path: &str, w: &mut dyn Write) ->
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn ntsd_indicateur_herite_automatiquement_redemande() {
+        // SR|DI|DP (0x8404) → + DR (0x0100) ; SR|PD|DI|DP (0x9404) → + DR ; sans DI : inchangé ; trop court : inchangé
+        let sd = |c: u16| { let mut v = vec![1u8, 0]; v.extend_from_slice(&c.to_le_bytes()); v.extend_from_slice(&[9; 16]); v };
+        assert_eq!(super::ntsd_pour_ecriture(sd(0x8404)), sd(0x8504));
+        assert_eq!(super::ntsd_pour_ecriture(sd(0x9404)), sd(0x9504));
+        assert_eq!(super::ntsd_pour_ecriture(sd(0x8004)), sd(0x8004));
+        assert_eq!(super::ntsd_pour_ecriture(sd(0x8814)), sd(0x8a14));
+        assert_eq!(super::ntsd_pour_ecriture(vec![1, 0, 4]), vec![1, 0, 4]);
+    }
+
     use super::*;
     use crate::repo::Repo;
 

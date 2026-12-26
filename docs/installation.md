@@ -72,8 +72,12 @@ sécurité).
 
 ## Console et mot de passe oublié
 
-Compte console : `kastel-ops`. Il prend le mot de passe administrateur de l'OVF au premier démarrage ; il ne peut
-pas se connecter par SSH et n'a le droit `sudo` que sur `/usr/sbin/kastel-ctl`. Root reste verrouillé.
+Compte console : `kastel-ops`. Il prend le mot de passe administrateur de l'OVF au premier démarrage, ou celui saisi
+dans l'assistant avec le code d'enrôlement (mot de passe vide dans l'OVF), puis celui d'un administrateur local qui
+change le sien (Mon compte). Sur une appliance mise à jour depuis 0.1.0 (sans compte console à l'origine), il prend le
+mot de passe du premier administrateur local qui se connecte après la mise à jour. Il ne peut pas se connecter par
+SSH et n'a le droit `sudo` que sur `/usr/sbin/kastel-ctl`. Root reste verrouillé. Chaque changement est inscrit au
+journal d'audit (`console.mot_de_passe`).
 
 1. Ouvrir la console de la VM, se connecter avec le **compte console** `kastel-ops`.
 2. `sudo kastel-ctl reset-admin` : supprime le mot de passe et le secret TOTP du compte administrateur, ferme les
@@ -89,10 +93,6 @@ kastel-ctl reset-totp <compte>     # nouveau secret TOTP d'un compte local
 kastel-ctl audit-verify            # contrôle de la chaîne du journal d'audit
 kastel-ctl version
 ```
-
-Écart à la règle commune des appliances : quand le compte administrateur est créé avec le code d'enrôlement (mot de
-passe vide dans l'OVF), `kastel-ops` reste verrouillé ; la réinitialisation passe alors par le SSH root de
-maintenance (`kastel.ssh_key`) ou par un redéploiement. Point ouvert de la règle commune.
 
 ## Raccorder vCenter, le dépôt et les SLA
 
@@ -129,3 +129,12 @@ Administration › Mises à jour : le bouton « Vérifier » lit la dernière ve
 Internet de l'appliance nécessaire), puis téléverser `kastel-<version>.kastel`. L'empreinte de chaque fichier est contrôlée, la
 version est installée à côté de la précédente (`/opt/kastel/versions/<v>`), le service redémarre et revient à la
 version précédente s'il ne répond pas dans les 90 s. La mise à jour est refusée tant qu'une session est en cours.
+
+Le fichier `.kastel` embarque (`kastel/deps/`) les paquets Debian ajoutés à l'image depuis 0.1.0 (`login`, `sudo`,
+`python3-ldap3`, `cifs-utils`, `smbclient` et leurs dépendances) : ceux qui manquent sont installés **hors ligne**
+(`apt-get install` sans aucune source, rien n'est modifié si une dépendance n'est pas satisfaite) avant le redémarrage du
+service. Le compte console `kastel-ops`, la commande `kastel-ctl` et le script de mise à jour sont posés au même
+moment. Depuis une appliance 0.1.0 à 0.3.0, dont le script de mise à jour est plus ancien, c'est la nouvelle version
+qui lance cette installation dès son démarrage (unité transitoire `kastel-dependances`, résultat dans
+`/var/lib/kastel/dependances.json`, alerte en cas d'échec) ; elle est refaite à chaque démarrage tant qu'un paquet
+manque.

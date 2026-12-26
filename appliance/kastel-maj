@@ -1,7 +1,8 @@
 #!/usr/bin/python3
 """Installation d'une mise à jour de l'appliance (root ; déclenchée par kastel-maj.path quand le service
 web dépose /var/lib/kastel/maj/demande.json). Vérifie de nouveau le fichier (SHA-256 et contenu), installe
-la version dans /opt/kastel/versions/<v>, bascule /opt/kastel/courant, redémarre le service et revient
+la version dans /opt/kastel/versions/<v>, installe les paquets Debian embarqués qui manquent (kastel.dependances),
+bascule /opt/kastel/courant, redémarre le service et revient
 à la version précédente si le service ne répond pas sur /health dans les 90 s."""
 import hashlib
 import json
@@ -75,6 +76,13 @@ def main() -> int:
             os.replace('/usr/bin/kastel.part', '/usr/bin/kastel')
         subprocess.run(['python3', '-c', 'import kastel.app'], cwd=tmp, check=True, timeout=120,
                        env={'PATH': '/usr/bin:/bin', 'PYTHONPATH': tmp, 'KASTEL_VAR': '/nonexistent'})
+        # paquets Debian embarqués (kastel/deps) absents de l'image, compte console, ce script lui-même : avant le
+        # redémarrage du service, hors ligne ; un échec arrête la mise à jour (version précédente gardée)
+        if os.path.isdir(os.path.join(tmp, 'kastel', 'deps')) or os.path.isdir(os.path.join(tmp, 'kastel', 'systeme')):
+            r = subprocess.run(['python3', '-m', 'kastel.dependances'], cwd=tmp, capture_output=True, text=True,
+                               timeout=1900, env={'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'PYTHONPATH': tmp})
+            if r.returncode != 0:
+                raise RuntimeError('dépendances : ' + (r.stdout + r.stderr).strip()[-800:])
         shutil.rmtree(dest, ignore_errors=True)
         os.replace(tmp, dest)
         precedent = os.path.realpath(os.path.join(APP, 'courant'))

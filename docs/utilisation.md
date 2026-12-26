@@ -91,7 +91,7 @@ TrueNAS, NetApp…) et de serveurs de fichiers Windows, sauvegardés dans le mê
   *Sauvegarder maintenant*. Incrémental permanent : un fichier de même taille et mêmes dates que dans le point
   précédent n'est pas relu ; blocs dédoublonnés avec tout le dépôt. Conservés : droits, propriétaires,
   horodatages, liens symboliques, attributs étendus, ACL POSIX et NFSv4, descripteur de sécurité NTFS
-  (propriétaire, groupe, DACL ; l'indicateur « hérité automatiquement » du descripteur n'est pas réappliqué).
+  (propriétaire, groupe, DACL et indicateur « hérité automatiquement » du descripteur).
 - **Parcourir** un point (lu dans le dépôt, rien n'est monté), **télécharger** (fichier seul tel quel, sinon
   archive tar.gz), **restaurer** des fichiers ou dossiers, ou **le partage complet**, vers l'origine ou un autre
   partage enregistré (sous-dossier au choix ; fichiers existants gardés sauf *Écraser*). Partage complet ou

@@ -1115,6 +1115,7 @@
 "sur 24 h": "over 24 h",
 "suspendu": "suspended",
 "synchronisée": "synchronised",
+"systeme": "system",
 "test": "test",
 "test de restaurabilité": "restorability test",
 "test en cours": "test running",
@@ -1332,6 +1333,10 @@
 "VMware Tools running (green heartbeat) after {1} s"
 ],
 [
+"paquets toujours absents après l'installation :(?: ([\\s\\S]*?))?",
+"packages still missing after installation: {1}"
+],
+[
 "([\\s\\S]*?) fichiers \\(([\\s\\S]*?) Kio\\) envoyés dans ([\\s\\S]*?) par VMware Tools",
 "{1} files ({2} KiB) sent to {3} through VMware Tools"
 ],
@@ -1396,12 +1401,20 @@
 "LVM metadata unreadable near \"{1}\""
 ],
 [
+"paquets de la version ([\\s\\S]*?) non installés :(?: ([\\s\\S]*?))?",
+"packages of version {1} not installed: {2}"
+],
+[
 "aucun groupe donnant accès à kastel \\(([\\s\\S]*?)\\)",
 "no group granting access to kastel ({1})"
 ],
 [
 "fichiers restaurés dans ([\\s\\S]*?) sous ([\\s\\S]*?) \\(mode ([\\s\\S]*?)\\)",
 "files restored in {1} under {2} (mode {3})"
+],
+[
+"installation des paquets non lancée :(?: ([\\s\\S]*?))?",
+"package installation not started: {1}"
 ],
 [
 "clone-ticket refusé par vCenter \\(([\\s\\S]*?)\\) :(?: ([\\s\\S]*?))?",
@@ -1780,6 +1793,10 @@
 "point {1} of {2} → {3}{4} ({5}, {6})"
 ],
 [
+"apt-get install :(?: ([\\s\\S]*?))?",
+"apt-get install: {1}"
+],
+[
 "TOTP de ([\\s\\S]*?) invalide",
 "invalid TOTP for {1}"
 ],
@@ -1942,6 +1959,10 @@
 [
 "dossier(?: ([\\s\\S]*?))?",
 "folder {1}"
+],
+[
+"échec :(?: ([\\s\\S]*?))?",
+"failed: {1}"
 ],
 [
 "dépôt ([\\s\\S]*?)(?: ([\\s\\S]*?))?",

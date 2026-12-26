@@ -1,5 +1,31 @@
 # Journal des versions
 
+## 0.3.1 — 2026-12-26
+
+Corrections.
+
+- Compte console `kastel-ops` resté verrouillé quand le compte administrateur est créé avec le code d'enrôlement (mot
+  de passe vide dans l'OVF) : il prend désormais le mot de passe saisi dans l'assistant (code d'enrôlement juste,
+  avec ou sans double authentification, y compris après `kastel-ctl reset-admin`), puis celui d'un administrateur
+  local qui change le sien (Mon compte), comme `kstore-ops`. Un compte console encore sans mot de passe (appliance
+  mise à jour depuis 0.1.0) prend celui du premier administrateur local qui se connecte. Entrée d'audit
+  `console.mot_de_passe`.
+- Mise à jour par fichier `.kastel` depuis une OVA plus ancienne : les paquets ajoutés à l'image depuis 0.1.0
+  manquaient (`login` — la console refusait toute connexion —, `sudo`, `python3-ldap3`, `cifs-utils`, `smbclient`).
+  Le fichier embarque maintenant (`kastel/deps/`) les paquets .deb de l'image absents de l'image 0.1.0 ou dans une
+  autre version (`appliance/paquets-0.1.0.txt`), installés hors ligne (`apt-get install` sans aucune source) quand ils
+  manquent, avec le compte console, la commande `kastel-ctl`, le refus SSH de `kastel-ops` et le nouveau script de
+  mise à jour (`server/kastel/dependances.py`). Depuis 0.3.1, `kastel-maj` les installe avant de redémarrer le
+  service ; depuis 0.1.0 à 0.3.0 (script plus ancien), la nouvelle version lance l'installation à son démarrage dans
+  une unité transitoire `kastel-dependances`, et `kastel-premier` la refait à chaque démarrage tant qu'un paquet
+  manque. Un fichier de 0.3.1 est accepté par le contrôle de 0.1.0 (test). La bannière de la console est réécrite
+  au même moment (elle affichait la version d'avant la mise à jour jusqu'au redémarrage, et le texte de 0.1.0 restait
+  dans `/etc/issue`).
+- Restauration de partages SMB : l'indicateur « DACL héritée automatiquement » (SE_DACL_AUTO_INHERITED) du
+  descripteur NTFS n'était pas réappliqué (le serveur l'efface sans la demande SE_DACL_AUTO_INHERIT_REQ) : le moteur
+  ajoute la demande à l'écriture de `system.cifs_ntsd`.
+- README : version affichée (0.2.0) et commande de construction mises à jour.
+
 ## 0.3.0 — 2026-12-26
 
 Sauvegarde de partages de fichiers NFS et SMB (NAS, serveurs de fichiers Windows). Étude préalable :

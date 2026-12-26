@@ -11,6 +11,9 @@
 #
 # Usage : appliance/build-ova.sh <version>           → dist/kastel-<v>.ova, dist/kastel-<v>.kastel, SHA256SUMS
 #         KASTEL_SEUL=1 appliance/build-ova.sh <v>    → fichier de mise à jour .kastel seul
+# Le fichier .kastel embarque (kastel/deps) les paquets .deb de l'image absents de l'image 0.1.0 ou dans une autre
+# version (appliance/paquets-0.1.0.txt, « nom version » relevés dans l'OVA 0.1.0) : une appliance plus ancienne les
+# installe hors ligne à la mise à jour (server/kastel/dependances.py).
 # Paquets hôtes : mmdebstrap uidmap e2fsprogs fdisk mtools grub-efi-amd64-bin qemu-utils, cargo, Node.js (plugin)
 set -euo pipefail
 umask 022
@@ -47,15 +50,10 @@ find "$W/stage" -name __pycache__ -prune -exec rm -rf {} +
 chmod -R u=rwX,go=rX "$W/stage"
 echo "$V" > "$W/stage/kastel/VERSION"
 install -m 644 "$RACINE/LICENSE" "$W/stage/kastel/LICENSE"   # servi en /LICENSE (AGPL)
+# script d'installation des mises à jour : posé par l'OVA et par kastel.dependances après une mise à jour
+mkdir -p "$W/stage/kastel/systeme"
+install -m 755 "$ICI/kastel-maj" "$W/stage/kastel/systeme/kastel-maj"
 cp "$W/stage/kastel-bin" "$W/stage/kastel/kastel-engine"
-( cd "$W/stage" && find kastel -type f | sort | xargs sha256sum > SHA256SUMS )
-PAQ="kastel-$V.kastel"
-tar -C "$W/stage" --owner=0 --group=0 --sort=name -czf "$DIST/$PAQ" SHA256SUMS kastel
-chmod 644 "$DIST/$PAQ"
-if [ "${KASTEL_SEUL:-0}" = 1 ]; then
-  ( cd "$DIST" && sha256sum "$PAQ" )
-  exit 0
-fi
 
 echo "== système (mmdebstrap)"
 ROOTUUID="$(cat /proc/sys/kernel/random/uuid)"
@@ -63,17 +61,52 @@ PAQUETS=linux-image-amd64,systemd-sysv,systemd-resolved,udev,dbus,open-vm-tools,
 python3-pyvmomi,python3-cryptography,python3-httpx,python3-jwt,python3-qrcode,ca-certificates,\
 nftables,iproute2,iputils-ping,iputils-arping,less,nano,e2fsprogs,xfsprogs,ntfs-3g,dmsetup,fuse3,nfs-common,\
 util-linux,initramfs-tools,zstd,passwd,login,sudo,systemd-timesyncd,sqlite3,openssh-server,lsof,curl,python3-pydantic,python3-yaml,python3-ldap3,cifs-utils,smbclient
+rm -rf "$W/debs"; mkdir -p "$W/debs"
+# paquets téléchargés gardés (essential/unlink + sync-out avant « apt-get clean ») : ceux qui ne sont pas dans l'image
+# 0.1.0 (ou pas dans la même version) vont dans le fichier .kastel (kastel/deps), installés hors ligne à la mise à jour
 TMPDIR="$W" mmdebstrap --mode=unshare --variant=apt --components=main --include="$PAQUETS" \
+  --skip=essential/unlink \
   --customize-hook="mkdir -p \"\$1/opt/kastel/versions/$V\" \"\$1/usr/lib/kastel\"" \
   --customize-hook="copy-in $W/stage/kastel /opt/kastel/versions/$V" \
   --customize-hook="upload $W/stage/kastel-bin /usr/bin/kastel" \
   --customize-hook="copy-in $ICI/kastel-maj /usr/lib/kastel" \
   --customize-hook="copy-in $ICI/systemd/kastel.service $ICI/systemd/kastel-premier.service $ICI/systemd/kastel-maj.path $ICI/systemd/kastel-maj.service /etc/systemd/system" \
   --customize-hook="copy-in $ICI/nftables.conf /etc" \
+  --customize-hook="sync-out /var/cache/apt/archives $W/debs" \
+  --customize-hook="chroot \"\$1\" dpkg-query -W -f '\${Package} \${Version}\\n' > \"\$1/tmp/paquets-image.txt\"" \
+  --customize-hook="download /tmp/paquets-image.txt $W/paquets-image.txt" \
+  --customize-hook='rm -f "$1/tmp/paquets-image.txt"' \
   --customize-hook="copy-in $ICI/configurer-systeme.sh /tmp" \
   --customize-hook="chroot \"\$1\" sh /tmp/configurer-systeme.sh $V $ROOTUUID" \
   --customize-hook='rm -f "$1/tmp/configurer-systeme.sh"' \
   trixie "$W/rootfs.tar" http://deb.debian.org/debian
+
+echo "== fichier de mise à jour (.kastel)"
+mkdir -p "$W/stage/kastel/deps"
+: > "$W/stage/kastel/deps/paquets.txt"
+for d in "$W"/debs/*.deb; do
+  n="$(dpkg-deb -f "$d" Package)"; v="$(dpkg-deb -f "$d" Version)"
+  grep -qxF "$n $v" "$W/paquets-image.txt" || continue          # téléchargé mais pas dans l'image
+  grep -qxF "$n $v" "$ICI/paquets-0.1.0.txt" && continue        # déjà dans l'image 0.1.0, même version
+  f="$n.deb"            # nom simple : apt-get refuse un chemin où la version encodée laisse « %3a »
+  install -m 644 "$d" "$W/stage/kastel/deps/$f"
+  echo "$n $v $f" >> "$W/stage/kastel/deps/paquets.txt"
+done
+sort -o "$W/stage/kastel/deps/paquets.txt" "$W/stage/kastel/deps/paquets.txt"
+echo "paquets embarqués : $(wc -l < "$W/stage/kastel/deps/paquets.txt") ($(du -sh "$W/stage/kastel/deps" | cut -f1))"
+for p in login sudo python3-ldap3 cifs-utils smbclient; do
+  grep -q "^$p " "$W/stage/kastel/deps/paquets.txt" || { echo "paquet $p absent du fichier .kastel" >&2; exit 1; }
+done
+( cd "$W/stage" && find kastel -type f | sort | xargs sha256sum > SHA256SUMS )
+PAQ="kastel-$V.kastel"
+tar -C "$W/stage" --owner=0 --group=0 --sort=name -czf "$DIST/$PAQ" SHA256SUMS kastel
+chmod 644 "$DIST/$PAQ"
+rm -rf "$W/debs"
+if [ "${KASTEL_SEUL:-0}" = 1 ]; then
+  rm -f "$W/rootfs.tar"
+  ( cd "$DIST" && sha256sum "$PAQ" )
+  exit 0
+fi
 
 echo "== disque"
 TOTAL=$((DISQUE_GIO * 1024))

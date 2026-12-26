@@ -9,7 +9,7 @@
 can be booted automatically on an isolated network to prove it is restorable: kastel shows the **proven RPO** next to
 the nominal one.
 
-Version **0.2.0** — licence **AGPL-3.0-or-later** (see `LICENSE`). Name homonym: the KASTEL research institute of the
+Version **0.3.1** — licence **AGPL-3.0-or-later** (see `LICENSE`). Name homonym: the KASTEL research institute of the
 Karlsruhe Institute of Technology, unrelated.
 
 ## Screenshots
@@ -135,7 +135,9 @@ Changing `kastel.admin_password` in the vApp options later has no effect: the ac
 ### Forgotten password
 
 1. Open the VM console and sign in with the console account `kastel-ops` (it takes the OVF administrator password
-   at first boot; it cannot sign in over SSH and may only run `kastel-ctl` with sudo).
+   at first boot, or the password typed in the setup wizard with the enrolment code, and follows an administrator's
+   password change; after an update from 0.1.0 it takes the password of the first local administrator who signs in;
+   it cannot sign in over SSH and may only run `kastel-ctl` with sudo).
 2. Run `sudo kastel-ctl reset-admin`: the administrator password and TOTP secret are removed, open sessions are
    closed, a new enrolment code is written to the console banner and printed.
 3. Open `https://<address>/` and create the account again with the enrolment code.
@@ -158,7 +160,7 @@ kastel --repo /mnt/depot --passphrase-file pass.txt mount --vm <uuid> --point <i
 ## Build
 
 ```sh
-appliance/build-ova.sh 0.2.0        # dist/kastel-0.2.0.ova, dist/kastel-0.2.0.kastel (update file), SHA256SUMS
+appliance/build-ova.sh 0.3.1        # dist/kastel-0.3.1.ova, dist/kastel-0.3.1.kastel (update file), SHA256SUMS
 cd server && python3 -m pytest tests -q
 cd engine && cargo test --release
 python3 tools/i18n/build-en.py      # static/i18n/en.json from tools/i18n/en.tsv (UI) and en-server.tsv (server messages)
@@ -178,11 +180,11 @@ Host packages: mmdebstrap, uidmap, e2fsprogs, fdisk, mtools, grub-efi-amd64-bin,
 - LVM thin, cache and RAID volumes, BitLocker and dynamic Windows disks are not browsable.
 - The service runs as root (NFS, FUSE, loop and device-mapper mounts, addresses on the test NIC).
 - REST calls to vCenter (tags) verify the pinned fingerprint before connecting, not on every request.
-- The console account `kastel-ops` stays locked when the administrator account is created with the enrolment code
-  (empty OVF password): the recovery procedure then needs a redeployment or the root SSH key.
 - Alert e-mails: password authentication only (app password for Gmail / Microsoft 365), no OAuth 2.0, no scheduled
   report yet.
 - Updates: uploaded `.kastel` file only (the *Check* button reads the latest GitHub release; no automatic download).
+  The file carries the Debian packages added to the image since 0.1.0 (`login`, `sudo`, `python3-ldap3`,
+  `cifs-utils`, `smbclient` and their dependencies), installed offline when missing.
 
 Changes (French): [CHANGELOG.md](CHANGELOG.md).
 

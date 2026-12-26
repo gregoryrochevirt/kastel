@@ -65,6 +65,13 @@ def startup():
 
 
 def _demarrage_fond():
+    try:   # mise à jour installée par un kastel-maj antérieur à 0.3.1 : paquets et compte console posés ici
+        from . import dependances
+        r = dependances.lancer_si_besoin()
+        if r and r != 'lancé':
+            db.alert('error', 'systeme', 'dependances', r[:500])
+    except Exception as e:  # noqa: BLE001 - jamais bloquant pour le service
+        db.alert('error', 'systeme', 'dependances', f'installation des paquets non lancée : {str(e)[:400]}')
     repos.mount_all()
     for vc in db.q('SELECT * FROM vcenter'):
         try:
@@ -118,6 +125,24 @@ def _pending_admin() -> str | None:
         else None
 
 
+def _console(pw: str, si_sans_mot_de_passe: bool = False, qui: str = '-', ip: str = '-') -> None:
+    """Compte console kastel-ops (règle commune des appliances, comme kstore-ops) : il prend le mot de passe saisi dans
+    l'assistant et celui d'un administrateur local qui change le sien ; à la connexion d'un administrateur local,
+    seulement s'il n'a encore aucun mot de passe (appliance mise à jour depuis 0.1.0, administrateur créé par le
+    fichier de configuration). Jamais bloquant : un échec est journalisé dans l'audit."""
+    from . import premier
+    try:
+        import pwd
+        pwd.getpwnam(premier.CONSOLE)
+    except (ImportError, KeyError):
+        return                                   # poste de développement : pas de compte console
+    if si_sans_mot_de_passe and not premier.console_sans_mot_de_passe():
+        return
+    r = premier.mot_de_passe_console(pw)
+    db.audit(qui, ip, 'console.mot_de_passe', premier.CONSOLE, {'resultat': r},
+             result='ok' if 'même mot de passe' in r else 'échec')
+
+
 @app.get('/api/v1/setup')
 def setup_state():
     besoin = _needs_enrollment()
@@ -162,6 +187,7 @@ def setup(b: SetupIn, request: Request, response: Response):
     db.x("DELETE FROM setting WHERE k='pending-admin'")
     if db.one('SELECT 1 FROM local_user WHERE username=?', (b.username,)):
         raise HTTPException(409, 'compte existant')
+    _console(b.password, qui=b.username, ip=ip_of(request))     # code d'enrôlement juste : console déverrouillée
     if not b.totp_enabled:
         db.x('INSERT INTO local_user(username, pw_hash, role, created, disabled) VALUES(?,?,?,?,0)',
              (b.username, auth.hash_password(b.password), 'admin', int(time.time())))
@@ -216,6 +242,8 @@ def login(b: LoginIn, request: Request, response: Response):
     """Compte local (code TOTP s'il en a un) ou, à défaut, Active Directory s'il est activé."""
     u = auth.login(b.username.strip(), b.password, b.totp, ip_of(request))
     auth.set_session(response, u)
+    if u.source == 'local' and u.role == 'admin':
+        _console(b.password, si_sans_mot_de_passe=True, qui=u.name, ip=ip_of(request))
     return {'ok': True, 'source': u.source}
 
 
@@ -1222,6 +1250,8 @@ def me_password(b: PasswordIn, request: Request, u: auth.User = READER):
         raise HTTPException(400, MSG_MDP_COURT)
     db.x('UPDATE local_user SET pw_hash=? WHERE username=?', (auth.hash_password(b.new), u.name))
     db.audit(u.name, ip_of(request), 'account.password', u.name)
+    if u.role == 'admin':
+        _console(b.new, qui=u.name, ip=ip_of(request))
     return {'ok': True}
 
 
